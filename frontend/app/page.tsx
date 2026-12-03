@@ -1,5 +1,6 @@
 import { Navbar } from "@/components/layout/navbar";
 import { HeroSection } from "@/features/landing/hero-section";
+import { FeaturesSection } from "@/features/landing/features-section";
 
 export default function HomePage() {
   return (
@@ -7,6 +8,7 @@ export default function HomePage() {
       <Navbar />
       <main className="flex-1">
         <HeroSection />
+        <FeaturesSection />
       </main>
     </div>
   );
