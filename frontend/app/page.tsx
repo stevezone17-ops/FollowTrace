@@ -2,6 +2,7 @@ import { Navbar } from "@/components/layout/navbar";
 import { HeroSection } from "@/features/landing/hero-section";
 import { FeaturesSection } from "@/features/landing/features-section";
 import { DemoDashboard } from "@/features/demo/demo-dashboard";
+import { HowItWorksSection } from "@/features/landing/how-it-works-section";
 
 export default function HomePage() {
   return (
@@ -11,6 +12,7 @@ export default function HomePage() {
         <HeroSection />
         <FeaturesSection />
         <DemoDashboard />
+        <HowItWorksSection />
       </main>
     </div>
   );
