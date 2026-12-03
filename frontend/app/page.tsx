@@ -3,6 +3,7 @@ import { HeroSection } from "@/features/landing/hero-section";
 import { FeaturesSection } from "@/features/landing/features-section";
 import { DemoDashboard } from "@/features/demo/demo-dashboard";
 import { HowItWorksSection } from "@/features/landing/how-it-works-section";
+import { PrivacySection } from "@/features/landing/privacy-section";
 
 export default function HomePage() {
   return (
@@ -13,6 +14,7 @@ export default function HomePage() {
         <FeaturesSection />
         <DemoDashboard />
         <HowItWorksSection />
+        <PrivacySection />
       </main>
     </div>
   );
