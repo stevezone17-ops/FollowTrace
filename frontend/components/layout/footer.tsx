@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
+import { SystemStatusIndicator } from "@/components/system-status-indicator";
 
 export function Footer() {
   return (
@@ -92,7 +93,7 @@ export function Footer() {
 
         <div className="mt-10 flex flex-col gap-3 border-t border-border pt-6 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} FollowTrace. Phase 1 Foundation.</p>
-          <p className="font-mono">Zero-password architecture</p>
+          <SystemStatusIndicator />
         </div>
       </div>
     </footer>
