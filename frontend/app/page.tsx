@@ -1,6 +1,7 @@
 import { Navbar } from "@/components/layout/navbar";
 import { HeroSection } from "@/features/landing/hero-section";
 import { FeaturesSection } from "@/features/landing/features-section";
+import { DemoDashboard } from "@/features/demo/demo-dashboard";
 
 export default function HomePage() {
   return (
@@ -9,6 +10,7 @@ export default function HomePage() {
       <main className="flex-1">
         <HeroSection />
         <FeaturesSection />
+        <DemoDashboard />
       </main>
     </div>
   );
