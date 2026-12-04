@@ -12,6 +12,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { DemoDashboard } from "@/features/demo/demo-dashboard";
+import { BackendAuthStatusCard } from "@/features/dashboard/backend-auth-status-card";
 import { requireAuthenticatedUser } from "@/lib/supabase/auth-guard";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
@@ -97,6 +98,8 @@ export default async function DashboardPage() {
               User ID: {user.id}
             </CardContent>
           </Card>
+
+          <BackendAuthStatusCard />
         </div>
 
         {/* Reused Phase 1 Interactive Demo Dashboard */}
