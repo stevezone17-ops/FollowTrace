@@ -16,7 +16,7 @@ def test_v1_status_endpoint_returns_phase_metadata() -> None:
     assert response.status_code == 200
     payload = response.json()
     assert payload["service"] == "FollowTrace API"
-    assert payload["version"] == "0.1.0"
+    assert payload["version"] == "0.2.0"
     assert payload["status"] == "operational"
     assert payload["phase"] == "phase-1-foundation"
     assert "timestamp" in payload
