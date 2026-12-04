@@ -1,28 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { env } from "@/lib/env";
+import { sanitizeRedirectPath } from "@/lib/redirect";
 
 const PROTECTED_PREFIXES = ["/dashboard", "/settings"];
-
-/**
- * Prevents open-redirect vulnerabilities by allowing only safe relative paths.
- */
-export function sanitizeRedirectPath(
-  rawPath: string | null | undefined,
-  fallback = "/dashboard"
-): string {
-  if (!rawPath) return fallback;
-  const trimmed = rawPath.trim();
-  if (
-    !trimmed.startsWith("/") ||
-    trimmed.startsWith("//") ||
-    trimmed.startsWith("/\\") ||
-    trimmed.includes("://")
-  ) {
-    return fallback;
-  }
-  return trimmed;
-}
 
 export function isProtectedRoute(pathname: string): boolean {
   return PROTECTED_PREFIXES.some(
