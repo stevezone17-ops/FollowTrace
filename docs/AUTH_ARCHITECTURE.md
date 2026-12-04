@@ -1,0 +1,75 @@
+# FollowTrace — Phase 2 Authentication Architecture
+
+## 1. Overview
+
+Phase 2 introduces production-grade user authentication and account management built on **Supabase Auth**, **Next.js App Router (`@supabase/ssr`)**, and **FastAPI JWT verification**.
+
+### Core Security Principles
+- **No Instagram credentials:** FollowTrace authentication is strictly for FollowTrace user accounts; Instagram passwords are never collected.
+- **Cookie-based SSR sessions:** Session tokens are managed via `@supabase/ssr` cookies rather than `localStorage`.
+- **Server-side route enforcement:** Protected routes (`/dashboard`, `/settings/profile`, `/settings/security`) verify user identity on the server via `supabase.auth.getUser()` before rendering.
+- **Zero-trust backend verification:** FastAPI verifies every Bearer JWT cryptographically (signature, `iss`, `aud`, `exp`, algorithm, `sub`) using Supabase JWKS (`PyJWT` + `PyJWKClient`) before authorizing API access.
+- **Server-only privileged keys:** `SUPABASE_SERVICE_ROLE_KEY` is never exposed to the browser and is used exclusively on the backend for trusted operations such as verified account deletion.
+- **Open-redirect & enumeration protection:** Redirect targets are sanitized to safe relative paths, and password recovery responses do not disclose whether an email is registered.
+
+---
+
+## 2. Authentication Flows
+
+### 2.1 Registration (`/sign-up`)
+1. User submits email, password, and password confirmation.
+2. Client validates password strength and confirmation match.
+3. Frontend calls `supabase.auth.signUp({ email, password, options: { emailRedirectTo: "<origin>/auth/callback?next=/dashboard" } })`.
+4. Supabase sends a verification email. User must confirm their email before signing in.
+
+### 2.2 Sign-In (`/sign-in`)
+1. User submits email and password.
+2. Frontend calls `supabase.auth.signInWithPassword({ email, password })`.
+3. On success, user is redirected to a sanitized `next` path (defaulting to `/dashboard`).
+4. Unverified email errors are surfaced clearly with guidance.
+
+### 2.3 Auth Callback & Session Lifecycle (`/auth/callback`, `/auth/confirm`)
+- **PKCE Code Exchange (`/auth/callback`):** Exchanges `code` via `supabase.auth.exchangeCodeForSession(code)` and redirects to sanitized `next`.
+- **OTP / Token Hash Verification (`/auth/confirm`):** Verifies `token_hash` and `type` (`signup`, `recovery`, `email_change`) via `supabase.auth.verifyOtp(...)`.
+- **Middleware (`frontend/middleware.ts`):** Refreshes expiring sessions on every request via `supabase.auth.getUser()` and redirects unauthenticated requests to protected routes (`/dashboard`, `/settings/*`) to `/sign-in?next=<encoded_path>`.
+- **Sign-Out:** Calls `supabase.auth.signOut()` and clears session cookies.
+
+### 2.4 Password Recovery (`/forgot-password` → `/reset-password`)
+1. User enters email on `/forgot-password`.
+2. Frontend calls `supabase.auth.resetPasswordForEmail(email, { redirectTo: "<origin>/auth/callback?next=/reset-password" })`.
+3. UI always displays a generic confirmation message to prevent account enumeration.
+4. Clicking the email link establishes a recovery session and lands on `/reset-password`, where `supabase.auth.updateUser({ password })` updates the password. Expired/invalid links show clear recovery guidance.
+
+---
+
+## 3. Protected Dashboard & Settings
+
+- `/dashboard`: Server-protected workspace displaying user identity, account controls, Phase 2 readiness status, and clearly labeled **Demo Analytics** (reusing Phase 1 components while distinguishing demo data from future live Instagram exports).
+- `/settings/profile`: Manages `display_name` in `public.profiles` (enforced by Supabase RLS `auth.uid() = id`) and displays read-only account metadata (`email`, `user_id`, `created_at`).
+- `/settings/security`: Password change (with current-password reauthentication), active session sign-out, and account deletion request (with password reauthentication + server-side deletion).
+
+---
+
+## 4. Backend JWT Verification & API Endpoints
+
+### Verification Pipeline (`backend/app/services/auth.py`)
+1. Extract `Authorization: Bearer <token>` header.
+2. Fetch/cache signing keys from `{SUPABASE_URL}/auth/v1/.well-known/jwks.json` via `PyJWKClient` (supporting `ES256` / `RS256`, with optional `HS256` fallback when `SUPABASE_JWT_SECRET` is explicitly configured).
+3. Verify:
+   - Cryptographic signature
+   - `exp` (expiration) and `nbf`
+   - `iss` == `{SUPABASE_URL}/auth/v1`
+   - `aud` == `authenticated`
+   - `sub` present and valid UUID
+4. Reject malformed, expired, forged, or missing tokens with HTTP `401 Unauthorized`.
+
+### Phase 2 Endpoints
+- `GET /api/v1/auth/me` — Returns verified JWT identity claims (`user_id`, `email`, `role`, `aal`).
+- `GET /api/v1/users/me` — Returns authenticated user account summary (derived strictly from verified JWT `sub`, never client-supplied user IDs).
+- `POST /api/v1/users/me/delete` — Verifies JWT + performs trusted server-side user deletion via Supabase Admin API (`SUPABASE_SERVICE_ROLE_KEY`).
+
+---
+
+## 5. Database Schema (Supabase Postgres + RLS)
+
+See `docs/supabase_schema.sql` for the `public.profiles` table, auto-creation trigger on `auth.users`, and Row-Level Security policies (`auth.uid() = id`).
