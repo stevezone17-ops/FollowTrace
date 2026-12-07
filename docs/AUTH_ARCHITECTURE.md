@@ -29,10 +29,11 @@ Phase 2 introduces production-grade user authentication and account management b
 4. Unverified email errors are surfaced clearly with guidance.
 
 ### 2.3 Auth Callback & Session Lifecycle (`/auth/callback`, `/auth/confirm`)
-- **PKCE Code Exchange (`/auth/callback`):** Exchanges `code` via `supabase.auth.exchangeCodeForSession(code)` and redirects to sanitized `next`.
-- **OTP / Token Hash Verification (`/auth/confirm`):** Verifies `token_hash` and `type` (`signup`, `recovery`, `email_change`) via `supabase.auth.verifyOtp(...)`.
-- **Middleware (`frontend/middleware.ts`):** Refreshes expiring sessions on every request via `supabase.auth.getUser()` and redirects unauthenticated requests to protected routes (`/dashboard`, `/settings/*`) to `/sign-in?next=<encoded_path>`.
-- **Sign-Out:** Calls `supabase.auth.signOut()` and clears session cookies.
+- **Route Handler Cookie Binding (`createSupabaseRouteHandlerClient`):** Auth route handlers bind `Set-Cookie` headers directly onto the outgoing `NextResponse.redirect()` so session cookies are always propagated on `307`/`303` redirects.
+- **PKCE Code Exchange & Fallback (`/auth/callback`):** Exchanges `code` via `supabase.auth.exchangeCodeForSession(code)` (and also supports `token_hash` + `type` OTP verification if provided). Handles already-consumed codes by checking `getUser()` and surfaces clear guidance when PKCE `code_verifier` cookies are missing (e.g., cross-browser email confirmation).
+- **OTP / Token Hash Verification (`/auth/confirm`):** Verifies `token_hash` and `type` (`signup`, `recovery`, `email_change`, `email`) via `supabase.auth.verifyOtp(...)`.
+- **Next.js 16 Proxy (`frontend/proxy.ts`):** Refreshes expiring sessions via `supabase.auth.getUser()` without intercepting `/auth/*` callback handlers, redirects unauthenticated requests on `/dashboard` and `/settings/*` to `/sign-in?next=<encoded_path>`, and wraps protected Server Components in `<Suspense>` for `cacheComponents` compatibility.
+- **Sign-Out:** Submits to `/auth/signout` (`supabase.auth.signOut()`) and clears session cookies on the redirect response.
 
 ### 2.4 Password Recovery (`/forgot-password` → `/reset-password`)
 1. User enters email on `/forgot-password`.
