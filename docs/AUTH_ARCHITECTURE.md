@@ -11,6 +11,7 @@ Phase 2 introduces production-grade user authentication and account management b
 - **Zero-trust backend verification:** FastAPI verifies every Bearer JWT cryptographically (signature, `iss`, `aud`, `exp`, algorithm, `sub`) using Supabase JWKS (`PyJWT` + `PyJWKClient`) before authorizing API access.
 - **Server-only privileged keys:** `SUPABASE_SERVICE_ROLE_KEY` is never exposed to the browser and is used exclusively on the backend for trusted operations such as verified account deletion.
 - **Open-redirect & enumeration protection:** Redirect targets are sanitized to safe relative paths, and password recovery responses do not disclose whether an email is registered.
+- **Hydration note (`fdprocessedid`):** Clean-browser Playwright verification confirmed zero application-generated React hydration mismatches on `components/ui/input.tsx` and all auth forms; `fdprocessedid` attributes observed in user browsers originate from browser autofill or form-filler extensions injecting attributes before React hydration.
 
 ---
 
