@@ -14,11 +14,13 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
+import { authDebugLog } from "@/lib/auth-diagnostics";
 import { validateSignUpInput } from "@/lib/auth-validation";
 import { env } from "@/lib/env";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export function SignUpForm() {
+  const submittingRef = React.useRef(false);
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [confirmPassword, setConfirmPassword] = React.useState("");
@@ -33,6 +35,7 @@ export function SignUpForm() {
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submittingRef.current) return;
     setServerError(null);
 
     const validation = validateSignUpInput({
@@ -50,7 +53,9 @@ export function SignUpForm() {
       return;
     }
 
+    submittingRef.current = true;
     setIsSubmitting(true);
+    authDebugLog("sign_up_submit");
     try {
       const supabase = createSupabaseBrowserClient();
       const redirectTo = `${window.location.origin}/auth/callback?next=/dashboard`;
@@ -64,11 +69,15 @@ export function SignUpForm() {
       });
 
       if (error) {
+        authDebugLog("sign_up_error", { code: error.code ?? "unknown" });
         setServerError(error.message);
         return;
       }
 
       if (data.user) {
+        authDebugLog("sign_up_success", {
+          hasSession: Boolean(data.session),
+        });
         setSubmittedEmail(email.trim());
       }
     } catch {
@@ -76,6 +85,7 @@ export function SignUpForm() {
         "Unable to reach authentication service. Please try again."
       );
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   }

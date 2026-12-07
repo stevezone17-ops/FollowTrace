@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
+import { authDebugLog } from "@/lib/auth-diagnostics";
 import { env } from "@/lib/env";
 import { sanitizeRedirectPath } from "@/lib/redirect";
 import {
@@ -50,8 +51,14 @@ export async function GET(request: NextRequest) {
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
+      authDebugLog("callback_pkce_success", { next });
       return successResponse;
     }
+
+    authDebugLog("callback_pkce_error", {
+      code: error.code ?? "unknown",
+      status: error.status ?? null,
+    });
 
     // If a prefetch or prior request already consumed the code and established
     // a session in cookies, honor the existing authenticated session.

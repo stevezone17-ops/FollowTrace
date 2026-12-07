@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { authDebugLog } from "@/lib/auth-diagnostics";
 import { env } from "@/lib/env";
 import {
   isAuthCallbackRoute,
@@ -60,6 +61,10 @@ export async function updateSession(request: NextRequest) {
     const signInUrl = request.nextUrl.clone();
     signInUrl.pathname = "/sign-in";
     signInUrl.searchParams.set("next", sanitizeRedirectPath(`${pathname}${search}`));
+    authDebugLog("proxy_redirect_unauthenticated", {
+      from: pathname,
+      to: "/sign-in",
+    });
     const redirectResponse = NextResponse.redirect(signInUrl);
     supabaseResponse.cookies.getAll().forEach((cookie) => {
       redirectResponse.cookies.set(cookie);
@@ -69,7 +74,12 @@ export async function updateSession(request: NextRequest) {
 
   if (user && isGuestOnlyRoute(pathname)) {
     const nextParam = request.nextUrl.searchParams.get("next");
-    const targetPath = sanitizeRedirectPath(nextParam, "/dashboard");
+    const candidatePath = sanitizeRedirectPath(nextParam, "/dashboard");
+    const targetPath = isGuestOnlyRoute(candidatePath) ? "/dashboard" : candidatePath;
+    authDebugLog("proxy_redirect_authenticated", {
+      from: pathname,
+      to: targetPath,
+    });
     const targetUrl = new URL(targetPath, request.url);
     const redirectResponse = NextResponse.redirect(targetUrl);
     supabaseResponse.cookies.getAll().forEach((cookie) => {

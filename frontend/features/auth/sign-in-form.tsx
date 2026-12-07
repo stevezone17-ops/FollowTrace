@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
+import { authDebugLog } from "@/lib/auth-diagnostics";
 import { validateSignInInput } from "@/lib/auth-validation";
 import { env } from "@/lib/env";
 import { sanitizeRedirectPath } from "@/lib/redirect";
@@ -64,14 +65,19 @@ export function SignInForm({ nextPath, initialMessage }: SignInFormProps) {
 
     submittingRef.current = true;
     setIsSubmitting(true);
+    authDebugLog("sign_in_submit", { nextPath: safeNext });
     try {
       const supabase = createSupabaseBrowserClient();
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
       });
 
       if (error) {
+        authDebugLog("sign_in_error", {
+          code: error.code ?? "unknown",
+          status: error.status ?? null,
+        });
         const lower = error.message.toLowerCase();
         if (lower.includes("email not confirmed")) {
           setNeedsVerification(true);
@@ -83,6 +89,11 @@ export function SignInForm({ nextPath, initialMessage }: SignInFormProps) {
         }
         return;
       }
+
+      authDebugLog("sign_in_success", {
+        hasSession: Boolean(data.session),
+        redirectTo: safeNext,
+      });
 
       // Full-document navigation ensures newly written SSR cookies are sent
       // directly to proxy.ts and Server Components without RSC cache races.
