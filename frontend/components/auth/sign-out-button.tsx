@@ -1,13 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { Button, type ButtonProps } from "@/components/ui/button";
-import { env } from "@/lib/env";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
-interface SignOutButtonProps extends Omit<ButtonProps, "onClick"> {
+interface SignOutButtonProps extends Omit<ButtonProps, "onClick" | "type"> {
   label?: string;
 }
 
@@ -17,34 +14,24 @@ export function SignOutButton({
   size = "sm",
   ...props
 }: SignOutButtonProps) {
-  const router = useRouter();
   const [loading, setLoading] = React.useState(false);
 
-  async function handleSignOut() {
-    setLoading(true);
-    try {
-      if (env.isSupabaseConfigured) {
-        const supabase = createSupabaseBrowserClient();
-        await supabase.auth.signOut();
-      }
-      router.push("/sign-in");
-      router.refresh();
-    } finally {
-      setLoading(false);
-    }
-  }
-
   return (
-    <Button
-      type="button"
-      variant={variant}
-      size={size}
-      onClick={handleSignOut}
-      disabled={loading}
-      {...props}
+    <form
+      action="/auth/signout"
+      method="post"
+      onSubmit={() => setLoading(true)}
     >
-      <LogOut className="h-3.5 w-3.5" />
-      <span>{loading ? "Signing out..." : label}</span>
-    </Button>
+      <Button
+        type="submit"
+        variant={variant}
+        size={size}
+        disabled={loading}
+        {...props}
+      >
+        <LogOut className="h-3.5 w-3.5" />
+        <span>{loading ? "Signing out..." : label}</span>
+      </Button>
+    </form>
   );
 }

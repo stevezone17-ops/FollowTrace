@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Loader2, MailCheck, ShieldAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,13 +25,16 @@ interface SignInFormProps {
 }
 
 export function SignInForm({ nextPath, initialMessage }: SignInFormProps) {
-  const router = useRouter();
   const safeNext = sanitizeRedirectPath(nextPath, "/dashboard");
+  const submittingRef = React.useRef(false);
 
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>(
     {}
+  );
+  const [bannerMessage, setBannerMessage] = React.useState<string | null>(
+    initialMessage ?? null
   );
   const [serverError, setServerError] = React.useState<string | null>(null);
   const [needsVerification, setNeedsVerification] = React.useState(false);
@@ -42,6 +44,9 @@ export function SignInForm({ nextPath, initialMessage }: SignInFormProps) {
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submittingRef.current) return;
+
+    setBannerMessage(null);
     setServerError(null);
     setNeedsVerification(false);
     setResendMessage(null);
@@ -57,6 +62,7 @@ export function SignInForm({ nextPath, initialMessage }: SignInFormProps) {
       return;
     }
 
+    submittingRef.current = true;
     setIsSubmitting(true);
     try {
       const supabase = createSupabaseBrowserClient();
@@ -78,13 +84,15 @@ export function SignInForm({ nextPath, initialMessage }: SignInFormProps) {
         return;
       }
 
-      router.push(safeNext);
-      router.refresh();
+      // Full-document navigation ensures newly written SSR cookies are sent
+      // directly to proxy.ts and Server Components without RSC cache races.
+      window.location.assign(safeNext);
     } catch {
       setServerError(
         "Unable to reach authentication service. Please try again."
       );
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   }
@@ -143,12 +151,12 @@ export function SignInForm({ nextPath, initialMessage }: SignInFormProps) {
           </div>
         )}
 
-        {initialMessage && !serverError && (
+        {bannerMessage && !serverError && (
           <div
             role="status"
             className="mb-4 rounded-lg border border-border bg-surface-elevated p-3 text-xs text-foreground"
           >
-            {initialMessage}
+            {bannerMessage}
           </div>
         )}
 
