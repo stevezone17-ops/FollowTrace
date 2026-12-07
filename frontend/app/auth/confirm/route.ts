@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { env } from "@/lib/env";
 import { sanitizeRedirectPath } from "@/lib/redirect";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseRouteHandlerClient } from "@/lib/supabase/route-handler";
 
 const ALLOWED_OTP_TYPES = new Set<EmailOtpType>([
   "signup",
@@ -26,14 +26,16 @@ export async function GET(request: NextRequest) {
   }
 
   if (tokenHash && rawType && ALLOWED_OTP_TYPES.has(rawType)) {
-    const supabase = await createSupabaseServerClient();
+    const successResponse = NextResponse.redirect(`${origin}${next}`);
+    const supabase = createSupabaseRouteHandlerClient(request, successResponse);
+
     const { error } = await supabase.auth.verifyOtp({
       type: rawType,
       token_hash: tokenHash,
     });
 
     if (!error) {
-      return NextResponse.redirect(`${origin}${next}`);
+      return successResponse;
     }
   }
 
