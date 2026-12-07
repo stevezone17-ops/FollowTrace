@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { AuthenticatedNavbar } from "@/components/layout/authenticated-navbar";
 import { Footer } from "@/components/layout/footer";
@@ -9,7 +10,7 @@ export const metadata = {
   title: "Profile Settings",
 };
 
-export default async function ProfileSettingsPage() {
+async function ProfileSettingsContent() {
   const { user } = await requireAuthenticatedUser("/settings/profile");
 
   let initialDisplayName = "";
@@ -61,5 +62,19 @@ export default async function ProfileSettingsPage() {
       </main>
       <Footer />
     </div>
+  );
+}
+
+export default function ProfileSettingsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-background text-sm text-muted">
+          Loading profile settings...
+        </div>
+      }
+    >
+      <ProfileSettingsContent />
+    </Suspense>
   );
 }

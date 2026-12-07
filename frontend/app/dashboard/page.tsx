@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { ShieldCheck, UploadCloud, User } from "lucide-react";
 import { AuthenticatedNavbar } from "@/components/layout/authenticated-navbar";
@@ -11,8 +12,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { DemoDashboard } from "@/features/demo/demo-dashboard";
 import { BackendAuthStatusCard } from "@/features/dashboard/backend-auth-status-card";
+import { DemoDashboard } from "@/features/demo/demo-dashboard";
 import { requireAuthenticatedUser } from "@/lib/supabase/auth-guard";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
@@ -21,7 +22,7 @@ export const metadata = {
   title: "Dashboard",
 };
 
-export default async function DashboardPage() {
+async function DashboardContent() {
   const { user } = await requireAuthenticatedUser("/dashboard");
 
   let displayName = "";
@@ -43,7 +44,6 @@ export default async function DashboardPage() {
 
       <main className="flex-1">
         <div className="mx-auto max-w-6xl px-4 pt-10 pb-6 sm:px-6 lg:px-8 space-y-6">
-          {/* Account Header */}
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <div className="flex items-center gap-2">
@@ -51,7 +51,9 @@ export default async function DashboardPage() {
                 <Badge variant="muted">Phase 2 Account Ready</Badge>
               </div>
               <h1 className="mt-2.5 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-                {displayName ? `Welcome back, ${displayName}` : "Your FollowTrace Workspace"}
+                {displayName
+                  ? `Welcome back, ${displayName}`
+                  : "Your FollowTrace Workspace"}
               </h1>
               <p className="mt-1 text-sm text-muted">
                 Signed in as{" "}
@@ -77,7 +79,6 @@ export default async function DashboardPage() {
             </div>
           </div>
 
-          {/* Real Data vs Demo Distinction Banner */}
           <Card>
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between gap-2">
@@ -102,11 +103,24 @@ export default async function DashboardPage() {
           <BackendAuthStatusCard />
         </div>
 
-        {/* Reused Phase 1 Interactive Demo Dashboard */}
         <DemoDashboard />
       </main>
 
       <Footer />
     </div>
+  );
+}
+
+export default function DashboardPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-background text-sm text-muted">
+          Loading workspace...
+        </div>
+      }
+    >
+      <DashboardContent />
+    </Suspense>
   );
 }

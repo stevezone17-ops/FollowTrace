@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { AuthenticatedNavbar } from "@/components/layout/authenticated-navbar";
 import { Footer } from "@/components/layout/footer";
@@ -8,7 +9,7 @@ export const metadata = {
   title: "Account Security",
 };
 
-export default async function SecuritySettingsPage() {
+async function SecuritySettingsContent() {
   const { user } = await requireAuthenticatedUser("/settings/security");
 
   return (
@@ -34,5 +35,19 @@ export default async function SecuritySettingsPage() {
       </main>
       <Footer />
     </div>
+  );
+}
+
+export default function SecuritySettingsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-background text-sm text-muted">
+          Loading security settings...
+        </div>
+      }
+    >
+      <SecuritySettingsContent />
+    </Suspense>
   );
 }
