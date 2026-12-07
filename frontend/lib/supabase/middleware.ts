@@ -1,27 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { env } from "@/lib/env";
-import { sanitizeRedirectPath } from "@/lib/redirect";
-
-const PROTECTED_PREFIXES = ["/dashboard", "/settings"];
-const AUTH_CALLBACK_PREFIXES = ["/auth/callback", "/auth/confirm", "/auth/signout"];
-const GUEST_ONLY_ROUTES = ["/sign-in", "/sign-up"];
-
-export function isProtectedRoute(pathname: string): boolean {
-  return PROTECTED_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
-  );
-}
-
-export function isAuthCallbackRoute(pathname: string): boolean {
-  return AUTH_CALLBACK_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
-  );
-}
-
-export function isGuestOnlyRoute(pathname: string): boolean {
-  return GUEST_ONLY_ROUTES.includes(pathname);
-}
+import {
+  isAuthCallbackRoute,
+  isGuestOnlyRoute,
+  isProtectedRoute,
+  sanitizeRedirectPath,
+} from "@/lib/redirect";
 
 /**
  * Refreshes the Supabase SSR session cookie on every request and enforces

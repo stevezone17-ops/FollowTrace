@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 import jwt
-from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from fastapi.testclient import TestClient
 
 from app.api.deps import get_auth_service
@@ -286,5 +286,43 @@ def test_account_deletion_requires_auth_and_uses_verified_user_id() -> None:
             assert res.status_code == 200
             assert res.json() == {"status": "deleted", "deleted_user_id": user_id}
             mock_delete.assert_awaited_once_with(user_id)
+    finally:
+        _clear_overrides()
+
+
+def test_es256_jwks_verification_succeeds() -> None:
+    private_key = ec.generate_private_key(ec.SECP256R1())
+    public_key = private_key.public_key()
+    user_id = str(uuid4())
+    now = datetime.now(UTC)
+
+    token = jwt.encode(
+        {
+            "sub": user_id,
+            "email": "es256@example.com",
+            "role": "authenticated",
+            "aud": TEST_AUDIENCE,
+            "iss": TEST_ISSUER,
+            "exp": int((now + timedelta(minutes=10)).timestamp()),
+        },
+        private_key,
+        algorithm="ES256",
+        headers={"kid": "ec-kid"},
+    )
+    fake_jwk_client = SimpleNamespace(
+        get_signing_key_from_jwt=lambda _t: SimpleNamespace(key=public_key)
+    )
+
+    _override_auth(_make_settings())
+    try:
+        with patch("app.services.auth._get_jwk_client", return_value=fake_jwk_client):
+            client = TestClient(app)
+            res = client.get(
+                "/api/v1/auth/me",
+                headers={"Authorization": f"Bearer {token}"},
+            )
+            assert res.status_code == 200
+            assert res.json()["user_id"] == user_id
+            assert res.json()["email"] == "es256@example.com"
     finally:
         _clear_overrides()

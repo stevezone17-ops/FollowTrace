@@ -6,7 +6,12 @@ import {
   validateSignInInput,
   validateSignUpInput,
 } from "../lib/auth-validation.ts";
-import { sanitizeRedirectPath } from "../lib/redirect.ts";
+import {
+  isAuthCallbackRoute,
+  isGuestOnlyRoute,
+  isProtectedRoute,
+  sanitizeRedirectPath,
+} from "../lib/redirect.ts";
 
 test("validateEmail rejects empty and invalid addresses", () => {
   assert.ok(validateEmail("") !== null);
@@ -62,4 +67,20 @@ test("sanitizeRedirectPath blocks open-redirect attempts", () => {
     sanitizeRedirectPath("/dashboard?tab=overview"),
     "/dashboard?tab=overview"
   );
+});
+
+test("route classification prevents callback interception and protects dashboard/settings", () => {
+  assert.equal(isProtectedRoute("/dashboard"), true);
+  assert.equal(isProtectedRoute("/settings/profile"), true);
+  assert.equal(isProtectedRoute("/settings/security"), true);
+  assert.equal(isProtectedRoute("/sign-in"), false);
+
+  assert.equal(isAuthCallbackRoute("/auth/callback"), true);
+  assert.equal(isAuthCallbackRoute("/auth/confirm"), true);
+  assert.equal(isAuthCallbackRoute("/auth/signout"), true);
+  assert.equal(isAuthCallbackRoute("/dashboard"), false);
+
+  assert.equal(isGuestOnlyRoute("/sign-in"), true);
+  assert.equal(isGuestOnlyRoute("/sign-up"), true);
+  assert.equal(isGuestOnlyRoute("/dashboard"), false);
 });

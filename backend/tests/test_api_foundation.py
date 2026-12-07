@@ -1,5 +1,6 @@
 from fastapi.testclient import TestClient
 
+from app.core.config import get_settings
 from app.main import app
 
 client = TestClient(app)
@@ -12,11 +13,12 @@ def test_health_endpoint_returns_ok() -> None:
 
 
 def test_v1_status_endpoint_returns_phase_metadata() -> None:
+    settings = get_settings()
     response = client.get("/api/v1/status")
     assert response.status_code == 200
     payload = response.json()
-    assert payload["service"] == "FollowTrace API"
-    assert payload["version"] == "0.2.0"
+    assert payload["service"] == settings.app_name
+    assert payload["version"] == settings.app_version
     assert payload["status"] == "operational"
     assert payload["phase"] == "phase-1-foundation"
     assert "timestamp" in payload
