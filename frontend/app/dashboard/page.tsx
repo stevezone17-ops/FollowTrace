@@ -1,17 +1,11 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { ShieldCheck, UploadCloud, User } from "lucide-react";
+import { ShieldCheck, User } from "lucide-react";
 import { AuthenticatedNavbar } from "@/components/layout/authenticated-navbar";
 import { Footer } from "@/components/layout/footer";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { ExportWorkspace } from "@/features/dashboard/export-workspace";
 import { BackendAuthStatusCard } from "@/features/dashboard/backend-auth-status-card";
 import { DemoDashboard } from "@/features/demo/demo-dashboard";
 import { requireAuthenticatedUser } from "@/lib/supabase/auth-guard";
@@ -79,30 +73,11 @@ async function DashboardContent() {
             </div>
           </div>
 
-          <Card>
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between gap-2">
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <UploadCloud className="h-4 w-4 text-accent" />
-                  Instagram Data Exports (Phase 3 Upcoming)
-                </CardTitle>
-                <Badge variant="muted">No Real Exports Uploaded Yet</Badge>
-              </div>
-              <CardDescription>
-                Your account is authenticated and ready. Real Instagram ZIP/JSON
-                export ingestion and historical snapshot storage will be enabled
-                in Phase 3. Below is the interactive demonstration workspace
-                using fictional sample data.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="text-xs text-muted font-mono">
-              User ID: {user.id}
-            </CardContent>
-          </Card>
-
+          <ExportWorkspace />
           <BackendAuthStatusCard />
         </div>
 
+        <h2 className="mx-auto max-w-6xl px-4 text-xl font-semibold">Demonstration workspace · fictional data</h2>
         <DemoDashboard />
       </main>
 

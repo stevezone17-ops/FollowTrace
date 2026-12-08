@@ -23,7 +23,8 @@ export class SessionExpiredError extends Error {
  */
 export async function authenticatedApiRequest<T>(
   path: string,
-  options: ApiFetchOptions = {}
+  options: ApiFetchOptions = {},
+  request = apiRequest
 ): Promise<T> {
   if (!env.isSupabaseConfigured) {
     throw new ApiRequestError("Supabase is not configured.", {
@@ -47,7 +48,7 @@ export async function authenticatedApiRequest<T>(
   }
 
   try {
-    return await apiRequest<T>(path, {
+    return await request<T>(path, {
       ...options,
       headers: {
         ...options.headers,
@@ -63,7 +64,7 @@ export async function authenticatedApiRequest<T>(
         throw new SessionExpiredError();
       }
 
-      return await apiRequest<T>(path, {
+      return await request<T>(path, {
         ...options,
         headers: {
           ...options.headers,
