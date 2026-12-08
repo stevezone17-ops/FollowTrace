@@ -55,6 +55,7 @@ export async function updateSession(request: NextRequest) {
 
   const {
     data: { user },
+    error,
   } = await supabase.auth.getUser();
 
   if (!user && isProtectedRoute(pathname)) {
@@ -64,6 +65,9 @@ export async function updateSession(request: NextRequest) {
     authDebugLog("proxy_redirect_unauthenticated", {
       from: pathname,
       to: "/sign-in",
+      authError: error?.name,
+      authCode: error?.code,
+      authStatus: error?.status,
     });
     const redirectResponse = NextResponse.redirect(signInUrl);
     supabaseResponse.cookies.getAll().forEach((cookie) => {

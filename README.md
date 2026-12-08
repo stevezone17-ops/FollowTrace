@@ -84,6 +84,15 @@ npm install --legacy-peer-deps
 npm run dev
 ```
 
+If password sign-in succeeds and the browser returns from `/dashboard` to
+`/sign-in`, check the Next.js server log for `AuthRetryableFetchError`. A Node
+HTTPS probe to the configured Supabase host can reveal
+`UNABLE_TO_VERIFY_LEAF_SIGNATURE` when the certificate chain requires a CA
+already trusted by Windows. Stop the frontend and run `npm run dev:system-ca`
+from `frontend` with Node.js 22.15 or newer on the 22.x LTS line, or a newer
+supported LTS line. Node then uses the system trust store in addition to its
+bundled CAs and continues to verify HTTPS connections.
+
 ### Backend
 
 ```powershell
