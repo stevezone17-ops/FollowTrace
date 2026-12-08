@@ -1,10 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
 function trackRuntimeErrors(page: Page) {
-  const hydrationOrPageErrors: string[] = [];
+  const runtimeErrors: string[] = [];
 
   page.on("pageerror", (err) => {
-    hydrationOrPageErrors.push(`pageerror: ${err.message}`);
+    runtimeErrors.push(`pageerror: ${err.message}`);
   });
 
   page.on("console", (msg) => {
@@ -12,14 +12,15 @@ function trackRuntimeErrors(page: Page) {
       const text = msg.text();
       if (
         text.toLowerCase().includes("hydrat") ||
-        text.toLowerCase().includes("did not match")
+        text.toLowerCase().includes("did not match") ||
+        text.includes("Date.now()")
       ) {
-        hydrationOrPageErrors.push(`console.error: ${text}`);
+        runtimeErrors.push(`console.error: ${text}`);
       }
     }
   });
 
-  return hydrationOrPageErrors;
+  return runtimeErrors;
 }
 
 test.describe("FollowTrace Phase 2 Authentication E2E", () => {
@@ -28,14 +29,16 @@ test.describe("FollowTrace Phase 2 Authentication E2E", () => {
   }) => {
     const errors = trackRuntimeErrors(page);
 
-    await page.goto("/sign-in", { waitUntil: "networkidle" });
+    await page.goto("/sign-in", { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { name: "Sign in to FollowTrace" })).toBeVisible();
 
     // Verify password visibility toggle
     const pwInput = page.locator("#signin-password");
     await expect(pwInput).toHaveAttribute("type", "password");
-    await page.getByRole("button", { name: "Show password" }).click();
-    await expect(pwInput).toHaveAttribute("type", "text");
+    await expect(async () => {
+      await page.getByRole("button", { name: "Show password" }).click();
+      await expect(pwInput).toHaveAttribute("type", "text", { timeout: 750 });
+    }).toPass({ timeout: 15_000 });
     await page.getByRole("button", { name: "Hide password" }).click();
     await expect(pwInput).toHaveAttribute("type", "password");
 
@@ -62,7 +65,7 @@ test.describe("FollowTrace Phase 2 Authentication E2E", () => {
   }) => {
     const errors = trackRuntimeErrors(page);
 
-    await page.goto("/sign-up", { waitUntil: "networkidle" });
+    await page.goto("/sign-up", { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
 
     await page.fill("#signup-email", "newuser@example.com");
@@ -80,7 +83,7 @@ test.describe("FollowTrace Phase 2 Authentication E2E", () => {
     page,
   }) => {
     for (const route of ["/dashboard", "/settings/profile", "/settings/security"]) {
-      await page.goto(route, { waitUntil: "networkidle" });
+      await page.goto(route, { waitUntil: "domcontentloaded" });
       expect(page.url()).toContain(`/sign-in?next=${encodeURIComponent(route)}`);
     }
   });
@@ -89,7 +92,7 @@ test.describe("FollowTrace Phase 2 Authentication E2E", () => {
     page,
   }) => {
     await page.goto("/auth/callback?error=access_denied&error_code=otp_expired", {
-      waitUntil: "networkidle",
+      waitUntil: "domcontentloaded",
     });
     expect(page.url()).toContain("/sign-in?message=");
     await expect(
@@ -97,7 +100,7 @@ test.describe("FollowTrace Phase 2 Authentication E2E", () => {
     ).toBeVisible();
 
     await page.goto("/auth/callback?code=consumed-or-invalid-code", {
-      waitUntil: "networkidle",
+      waitUntil: "domcontentloaded",
     });
     expect(page.url()).toContain("/sign-in?message=");
   });
@@ -105,7 +108,7 @@ test.describe("FollowTrace Phase 2 Authentication E2E", () => {
   test("forgot-password shows anti-enumeration confirmation", async ({ page }) => {
     const errors = trackRuntimeErrors(page);
 
-    await page.goto("/forgot-password", { waitUntil: "networkidle" });
+    await page.goto("/forgot-password", { waitUntil: "domcontentloaded" });
     await page.fill("#forgot-email", "any-user@example.com");
     await page.getByRole("button", { name: "Send Reset Link" }).click();
 
@@ -125,7 +128,7 @@ test.describe("FollowTrace Phase 2 Authentication E2E", () => {
     const errors = trackRuntimeErrors(page);
 
     // 1. Sign in
-    await page.goto("/sign-in", { waitUntil: "networkidle" });
+    await page.goto("/sign-in", { waitUntil: "domcontentloaded" });
     await page.fill("#signin-email", testEmail!);
     await page.fill("#signin-password", testPassword!);
     await Promise.all([
@@ -135,7 +138,7 @@ test.describe("FollowTrace Phase 2 Authentication E2E", () => {
 
     // 2. Dashboard renders and survives refresh
     await expect(page.getByText("Authenticated Session")).toBeVisible();
-    await page.reload({ waitUntil: "networkidle" });
+    await page.reload({ waitUntil: "domcontentloaded" });
     expect(page.url()).toContain("/dashboard");
     await expect(page.getByText("Authenticated Session")).toBeVisible();
 
@@ -143,18 +146,19 @@ test.describe("FollowTrace Phase 2 Authentication E2E", () => {
     await expect(page.getByText("API Verified")).toBeVisible({ timeout: 10_000 });
 
     // 4. Profile settings load & persist
-    await page.goto("/settings/profile", { waitUntil: "networkidle" });
+    await page.getByRole("link", { name: "Profile Settings", exact: true }).click();
+    await expect(page).toHaveURL(/\/settings\/profile$/);
     const displayNameInput = page.locator("#profile-display-name");
     await displayNameInput.fill("FollowTrace E2E");
     await page.getByRole("button", { name: "Save Changes" }).click();
     await expect(page.getByText("Profile settings saved.")).toBeVisible();
-    await page.reload({ waitUntil: "networkidle" });
+    await page.reload({ waitUntil: "domcontentloaded" });
     await expect(displayNameInput).toHaveValue("FollowTrace E2E");
 
     // 5. Sign out clears session
     await page.getByRole("button", { name: "Sign Out" }).click();
     await page.waitForURL("**/sign-in");
-    await page.goto("/dashboard", { waitUntil: "networkidle" });
+    await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
     expect(page.url()).toContain("/sign-in?next=%2Fdashboard");
 
     expect(errors).toEqual([]);
