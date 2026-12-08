@@ -1,5 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 
+async function openAuthForm(page: Page, path: string) {
+  await page.goto(path, { waitUntil: "domcontentloaded" });
+  // The navbar renders this control only after hydration. Early typing can
+  // otherwise be discarded when React attaches the form's event handlers.
+  await expect(
+    page.getByRole("button", { name: /^Switch to (light|dark) mode$/ })
+  ).toBeEnabled({ timeout: 15_000 });
+}
+
 function trackRuntimeErrors(page: Page) {
   const runtimeErrors: string[] = [];
 
@@ -29,7 +38,7 @@ test.describe("FollowTrace Phase 2 Authentication E2E", () => {
   }) => {
     const errors = trackRuntimeErrors(page);
 
-    await page.goto("/sign-in", { waitUntil: "domcontentloaded" });
+    await openAuthForm(page, "/sign-in");
     await expect(page.getByRole("heading", { name: "Sign in to FollowTrace" })).toBeVisible();
 
     // Verify password visibility toggle
@@ -65,7 +74,7 @@ test.describe("FollowTrace Phase 2 Authentication E2E", () => {
   }) => {
     const errors = trackRuntimeErrors(page);
 
-    await page.goto("/sign-up", { waitUntil: "domcontentloaded" });
+    await openAuthForm(page, "/sign-up");
     await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
 
     await page.fill("#signup-email", "newuser@example.com");
@@ -108,7 +117,7 @@ test.describe("FollowTrace Phase 2 Authentication E2E", () => {
   test("forgot-password shows anti-enumeration confirmation", async ({ page }) => {
     const errors = trackRuntimeErrors(page);
 
-    await page.goto("/forgot-password", { waitUntil: "domcontentloaded" });
+    await openAuthForm(page, "/forgot-password");
     await page.fill("#forgot-email", "any-user@example.com");
     await page.getByRole("button", { name: "Send Reset Link" }).click();
 
@@ -128,7 +137,7 @@ test.describe("FollowTrace Phase 2 Authentication E2E", () => {
     const errors = trackRuntimeErrors(page);
 
     // 1. Sign in
-    await page.goto("/sign-in", { waitUntil: "domcontentloaded" });
+    await openAuthForm(page, "/sign-in");
     await page.fill("#signin-email", testEmail!);
     await page.fill("#signin-password", testPassword!);
     await Promise.all([
