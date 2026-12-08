@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     debug: bool = True
     host: str = "0.0.0.0"
     port: int = 8000
+    export_bytes_limit: int = Field(default=8 * 1024 * 1024, gt=0, le=64 * 1024 * 1024)
     cors_origins: list[str] = Field(
         default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"]
     )

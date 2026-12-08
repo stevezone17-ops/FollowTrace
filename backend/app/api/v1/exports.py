@@ -1,0 +1,39 @@
+from fastapi import APIRouter, Depends, Request, Response
+from starlette.concurrency import run_in_threadpool
+
+from app.api.deps import get_current_user
+from app.core.config import get_settings
+from app.core.exceptions import AppError
+from app.services.instagram import analyze, archive_files, decode, reject
+
+router = APIRouter(prefix="/exports", tags=["Exports"], dependencies=[Depends(get_current_user)])
+
+
+def process(raw, media, limit):
+    if media == "application/zip":
+        return analyze(archive_files(raw, limit))
+    documents = decode(raw)
+    if not isinstance(documents, list) or len(documents) > 128:
+        reject("Submit a list of relationship files.")
+    files = []
+    for document in documents:
+        if (not isinstance(document, dict) or not isinstance(document.get("name"), str)
+                or not isinstance(document.get("content"), str)):
+            reject("Invalid relationship file.")
+        files.append((document["name"], decode(document["content"])))
+    return analyze(files)
+
+
+@router.post("/process")
+async def process_export(request: Request, response: Response):
+    media = request.headers.get("content-type", "").partition(";")[0].lower()
+    if media not in ("application/json", "application/zip"):
+        raise AppError("Choose a JSON export or a ZIP archive.", "invalid_media", 415)
+    limit = get_settings().export_bytes_limit
+    raw = bytearray()
+    async for chunk in request.stream():
+        if len(raw) + len(chunk) > limit:
+            raise AppError("Export exceeds the upload limit.", "export_too_large", 413)
+        raw.extend(chunk)
+    response.headers["Cache-Control"] = "no-store"
+    return await run_in_threadpool(process, raw, media, limit)
