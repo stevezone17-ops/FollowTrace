@@ -27,12 +27,12 @@ async def get_api_status(
         environment=settings.app_env,
         status="operational",
         timestamp=datetime.now(UTC).isoformat(),
-        phase="phase-1-foundation",
+        phase="phase-3-export-processing",
         capabilities={
-            "auth": False,
-            "export_upload": False,
+            "auth": True,
+            "export_upload": True,
             "snapshot_diff": False,
-            "analytics": False,
-            "data_deletion": False,
+            "analytics": True,
+            "data_deletion": True,
         },
     )

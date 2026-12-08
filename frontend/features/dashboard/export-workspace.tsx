@@ -82,7 +82,7 @@ export function ExportWorkspace() {
           <select aria-label="Relationship category" className="bg-background" value={filter} onChange={e => {setFilter(e.target.value); setPage(0);}}>
             <option value="">All relationships</option>{["Mutual","Not following back","Followers not followed back"].map(c=><option key={c}>{c}</option>)}</select>
           <Button variant="outline" onClick={()=>{setReverse(!reverse);setPage(0);}}>Username {reverse ? "Z–A" : "A–Z"}</Button></div>
-        <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th>Username</th><th>Relationship</th><th>Export date (UTC)</th></tr></thead>
+        <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th>Username</th><th>Relationship</th><th>Relationship date (UTC)</th></tr></thead>
           <tbody>{rows.slice(page*25,(page+1)*25).map(a=><tr key={a.username}><td><a href={a.url} target="_blank" rel="noreferrer">{a.username}</a></td><td>{a.category}</td>
           <td>{a.timestamp === null ? "Unavailable" : new Date(a.timestamp*1000).toISOString().slice(0,10)}</td></tr>)}</tbody></table></div>
         <p>{rows.length} matching accounts</p><div className="flex gap-2"><Button variant="outline" disabled={!page} onClick={()=>setPage(page-1)}>Previous</Button>

@@ -9,7 +9,8 @@ from fastapi.testclient import TestClient
 from app.api.deps import get_current_user
 from app.core.exceptions import AppError
 from app.main import app
-from app.services.instagram import analyze, archive_files, decode
+from app.services.instagram import analyze, decode
+from app.services.instagram_archive import archive_files
 
 FIXTURES = Path(__file__).parent / "fixtures" / "instagram"
 
