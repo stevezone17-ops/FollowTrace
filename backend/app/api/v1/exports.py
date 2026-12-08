@@ -1,3 +1,5 @@
+from threading import BoundedSemaphore
+
 from fastapi import APIRouter, Depends, Request, Response
 from starlette.concurrency import run_in_threadpool
 
@@ -7,6 +9,7 @@ from app.core.exceptions import AppError
 from app.services.instagram import analyze, archive_files, decode, reject
 
 router = APIRouter(prefix="/exports", tags=["Exports"], dependencies=[Depends(get_current_user)])
+processing_slots = BoundedSemaphore(2)
 
 
 def process(raw, media, limit):
@@ -15,13 +18,18 @@ def process(raw, media, limit):
     documents = decode(raw)
     if not isinstance(documents, list) or len(documents) > 128:
         reject("Submit a list of relationship files.")
-    files = []
+    return analyze(json_files(documents))
+
+
+def json_files(documents):
     for document in documents:
-        if (not isinstance(document, dict) or not isinstance(document.get("name"), str)
-                or not isinstance(document.get("content"), str)):
+        if (
+            not isinstance(document, dict)
+            or not isinstance(document.get("name"), str)
+            or not isinstance(document.get("content"), str)
+        ):
             reject("Invalid relationship file.")
-        files.append((document["name"], decode(document["content"])))
-    return analyze(files)
+        yield document["name"], decode(document["content"])
 
 
 @router.post("/process")
@@ -30,6 +38,15 @@ async def process_export(request: Request, response: Response):
     if media not in ("application/json", "application/zip"):
         raise AppError("Choose a JSON export or a ZIP archive.", "invalid_media", 415)
     limit = get_settings().export_bytes_limit
+    if not processing_slots.acquire(blocking=False):
+        raise AppError("Processing capacity is busy. Try again shortly.", "export_busy", 429)
+    try:
+        return await read_and_process(request, response, media, limit)
+    finally:
+        processing_slots.release()
+
+
+async def read_and_process(request, response, media, limit):
     raw = bytearray()
     async for chunk in request.stream():
         if len(raw) + len(chunk) > limit:
