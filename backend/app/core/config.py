@@ -16,7 +16,7 @@ class Settings(BaseSettings):
 
     app_name: str = "FollowTrace API"
     app_env: str = "development"
-    app_version: str = "0.1.0"
+    app_version: str = "0.2.0"
     debug: bool = True
     host: str = "0.0.0.0"
     port: int = 8000
@@ -24,6 +24,31 @@ class Settings(BaseSettings):
         default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"]
     )
     log_level: str = "INFO"
+
+    # Supabase Authentication
+    supabase_url: str = ""
+    supabase_jwt_secret: str = ""
+    supabase_service_role_key: str = ""
+    supabase_jwt_audience: str = "authenticated"
+
+    @property
+    def supabase_issuer(self) -> str:
+        base = self.supabase_url.strip().rstrip("/")
+        return f"{base}/auth/v1" if base else ""
+
+    @property
+    def supabase_jwks_url(self) -> str:
+        issuer = self.supabase_issuer
+        return f"{issuer}/.well-known/jwks.json" if issuer else ""
+
+    @property
+    def is_supabase_configured(self) -> bool:
+        url = self.supabase_url.strip()
+        return bool(
+            url
+            and "your-project-ref" not in url
+            and url.startswith(("https://", "http://"))
+        )
 
 
 @lru_cache

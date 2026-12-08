@@ -15,11 +15,13 @@ class AppError(Exception):
         message: str,
         code: str = "internal_error",
         status_code: int = status.HTTP_500_INTERNAL_SERVER_ERROR,
+        headers: dict[str, str] | None = None,
     ) -> None:
         super().__init__(message)
         self.message = message
         self.code = code
         self.status_code = status_code
+        self.headers = headers
 
 
 def register_exception_handlers(app: FastAPI) -> None:
@@ -30,6 +32,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         logger.warning("Handled AppError [%s]: %s", exc.code, exc.message)
         return JSONResponse(
             status_code=exc.status_code,
+            headers=exc.headers,
             content={"error": {"code": exc.code, "message": exc.message}},
         )
 
