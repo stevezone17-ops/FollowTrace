@@ -5,9 +5,9 @@ import { Section, SectionHeader } from "@/components/ui/section";
 const WORKFLOW_STEPS = [
   {
     step: "01",
-    title: "Add your Instagram profile",
+    title: "Sign in to FollowTrace",
     description:
-      "Create a profile label in FollowTrace to organize your snapshots. Entering a username alone never grants access to Instagram data—it simply organizes your uploads.",
+      "Open your authenticated dashboard to analyze an official export.",
   },
   {
     step: "02",
@@ -29,9 +29,9 @@ const WORKFLOW_STEPS = [
   },
   {
     step: "05",
-    title: "Upload updated data to detect changes over time",
+    title: "Filter your relationship table",
     description:
-      "Import a newer export later to compare snapshots side by side and surface new followers as well as accounts that are no longer present.",
+      "Search by username or filter by relationship category.",
   },
 ];
 

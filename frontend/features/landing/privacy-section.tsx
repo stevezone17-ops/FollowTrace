@@ -41,13 +41,13 @@ const PRIVACY_PRINCIPLES = [
     icon: AlertCircle,
     title: "Transparent data retention",
     description:
-      "Uploaded snapshots are intended solely to power your historical comparisons, with clear retention boundaries.",
+      "The server reads uploaded files in memory and releases them after the request.",
   },
   {
     icon: Trash2,
     title: "User-controlled deletion & secure processing",
     description:
-      "Designed so you can remove uploaded snapshots and account records at any time, with scoped server-side processing.",
+      "Reset clears the current analysis. Account settings provide account deletion controls.",
   },
 ];
 
@@ -72,8 +72,7 @@ export function PrivacySection() {
               Instagram&apos;s official APIs do not provide third-party consumer
               apps with real-time follower list diffs or unfollow webhooks.
               Rather than bypassing platform rules with risky scraping,
-              FollowTrace uses periodic user-initiated exports to give you
-              accurate snapshot comparisons safely.
+              FollowTrace analyzes the relationship files you choose to share.
             </p>
           </div>
 

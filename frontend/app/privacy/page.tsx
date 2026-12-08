@@ -20,7 +20,7 @@ export default function PrivacyPage() {
           FollowTrace Privacy Policy
         </h1>
         <p className="mt-2 text-sm font-mono text-muted">
-          Phase 1 Preliminary Architecture Notice
+          Export processing and retention
         </p>
 
         <div className="mt-8 space-y-6 text-sm text-muted leading-relaxed">
@@ -40,10 +40,7 @@ export default function PrivacyPage() {
               2. User-Controlled Data Exports
             </h2>
             <p>
-              In Phase 1, the dashboard operates exclusively with fictional
-              demonstration data. In future phases, analytics will be generated
-              only from Instagram data export files (JSON/ZIP) that you
-              voluntarily download from Instagram Accounts Center and upload.
+              The authenticated dashboard analyzes the relationship files you choose to upload. The demonstration workspace uses fictional data.
             </p>
           </section>
 
@@ -52,15 +49,13 @@ export default function PrivacyPage() {
               3. Data Retention &amp; Deletion
             </h2>
             <p>
-              Uploaded snapshot data is intended to be retained only as long as
-              necessary to provide historical comparison features to your
-              account, with user-initiated deletion controls planned for Phase 2+.
+              The API processes uploaded files in memory for one request. Resetting or reloading the dashboard clears the results from the page.
             </p>
           </section>
 
           <section className="rounded-lg border border-border bg-surface-elevated p-4 text-xs">
             <strong className="text-foreground">Review Notice:</strong> This
-            document is a Phase 1 product draft and does not constitute formal
+            document is a product draft and does not constitute formal
             legal counsel or regulatory certification. Final retention
             schedules, jurisdiction disclosures, and subprocessors must be
             reviewed prior to public launch.

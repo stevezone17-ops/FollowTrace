@@ -3,7 +3,9 @@
 **Privacy-first Instagram follower analytics platform.**  
 Understand your Instagram connections, discover follower changes, and gain meaningful insights into your social circle — without sharing your Instagram password.
 
-> Phase 2 delivers Supabase authentication and account management. Phase 3, Instagram export ingestion and historical snapshots, awaits separate approval.
+> Phase 3 adds authenticated, in-memory Instagram export analysis. Historical snapshot comparison is reserved for Phase 4.
+
+See the [Instagram export guide](docs/INSTAGRAM_EXPORTS.md) for upload instructions, accepted schemas, privacy boundaries, and metric definitions.
 
 ---
 
@@ -58,7 +60,7 @@ FollowTrace/
 ## 4. Environment Variables
 
 ### Frontend (`frontend/.env.local`)
-Copy `frontend/.env.example`:
+Use the frontend values from the root `.env.example`:
 - `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000`
 - `NEXT_PUBLIC_APP_ENV=development`
 - `NEXT_PUBLIC_SUPABASE_URL=https://<your-project-ref>.supabase.co`
@@ -124,6 +126,7 @@ python -m venv .venv
 | `GET` | `/api/v1/status` | Public | API version, environment, and phase flags |
 | `GET` | `/api/v1/auth/me` | Bearer JWT | Verified JWT identity claims |
 | `GET` | `/api/v1/users/me` | Bearer JWT | Authenticated user account summary |
+| `POST` | `/api/v1/exports/process` | Bearer JWT | Validate a relationship export and return its single-export analytics |
 | `POST` | `/api/v1/users/me/delete` | Bearer JWT | Server-side account deletion via Admin API |
 
 ---
