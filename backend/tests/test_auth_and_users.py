@@ -279,6 +279,14 @@ def test_account_deletion_requires_auth_and_uses_verified_user_id() -> None:
                 new_callable=AsyncMock,
             ) as mock_delete,
         ):
+            denied = client.post(
+                "/api/v1/users/me/delete", headers={"Authorization": f"Bearer {token}"}
+            )
+            assert denied.status_code == 403
+            mock_delete.assert_not_awaited()
+            claims = jwt.decode(token, public_key, algorithms=["RS256"], audience=TEST_AUDIENCE)
+            claims["amr"] = [{"method": "password", "timestamp": int(now.timestamp())}]
+            token = jwt.encode(claims, private_key, algorithm="RS256")
             res = client.post(
                 "/api/v1/users/me/delete",
                 headers={"Authorization": f"Bearer {token}"},

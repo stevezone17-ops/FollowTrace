@@ -104,9 +104,18 @@ class SupabaseAuthService(AuthServiceInterface):
         role = payload.get("role") or "authenticated"
         aal = payload.get("aal")
         session_id = payload.get("session_id")
+        methods = payload.get("amr")
+        password_times = [
+            method["timestamp"]
+            for method in (methods if isinstance(methods, list) else [])
+            if isinstance(method, dict)
+            and method.get("method") == "password"
+            and type(method.get("timestamp")) is int
+        ]
 
         return AuthenticatedUser(
             user_id=sub,
+            password_authenticated_at=max(password_times, default=None),
             email=email if isinstance(email, str) else None,
             role=role if isinstance(role, str) else "authenticated",
             aal=aal if isinstance(aal, str) else None,

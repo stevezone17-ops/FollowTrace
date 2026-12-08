@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class AuthenticatedUser(BaseModel):
@@ -9,3 +9,4 @@ class AuthenticatedUser(BaseModel):
     role: str = "authenticated"
     aal: str | None = None
     session_id: str | None = None
+    password_authenticated_at: int | None = Field(default=None, exclude=True)

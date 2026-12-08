@@ -1,3 +1,4 @@
+from time import time
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
@@ -5,6 +6,7 @@ from pydantic import BaseModel
 
 from app.api.deps import get_current_user
 from app.core.config import Settings, get_settings
+from app.core.exceptions import AppError
 from app.schemas.auth import AuthenticatedUser
 from app.services.account_deletion import SupabaseAccountDeletionService
 
@@ -48,6 +50,13 @@ async def delete_current_user_account(
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> AccountDeletionResponse:
     """Delete the currently authenticated user account via trusted server-side admin API."""
+    verified_at = current_user.password_authenticated_at
+    if verified_at is None or not 0 <= time() - verified_at <= 300:
+        raise AppError(
+            message="Confirm your current password before deleting your account.",
+            code="reauthentication_required",
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
     service = SupabaseAccountDeletionService(settings)
     await service.delete_user_account(current_user.user_id)
     return AccountDeletionResponse(
