@@ -3,7 +3,7 @@
 **Privacy-first Instagram follower analytics platform.**  
 Understand your Instagram connections, discover follower changes, and gain meaningful insights into your social circle — without sharing your Instagram password.
 
-> **Current Stage:** Phase 2 — Production Authentication & User Account Management (`feature/phase2-authentication`).
+> Phase 2 delivers Supabase authentication and account management. Phase 3, Instagram export ingestion and historical snapshots, awaits separate approval.
 
 ---
 
