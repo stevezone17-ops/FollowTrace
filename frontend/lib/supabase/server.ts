@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 import { env } from "@/lib/env";
@@ -12,6 +13,9 @@ export async function createSupabaseServerClient() {
     );
   }
 
+  // Supabase checks session expiry against the current time. During partial
+  // prefetching Next.js can expose cookies before request-only work is allowed.
+  await io();
   const cookieStore = await cookies();
 
   return createServerClient(env.supabaseUrl, env.supabasePublishableKey, {
