@@ -79,7 +79,7 @@ Copy `backend/.env.example`:
 
 ```powershell
 cd d:\FollowTrace\frontend
-Copy-Item .env.example .env.local
+Get-Content ..\.env.example | Where-Object { $_ -like 'NEXT_PUBLIC_*' } | Set-Content .env.local
 npm install --legacy-peer-deps
 npm run dev
 ```
@@ -94,6 +94,11 @@ supported LTS line. Node then uses the system trust store in addition to its
 bundled CAs and continues to verify HTTPS connections.
 
 ### Backend
+
+The dashboard verifies the Supabase session on each request and displays
+`API Verified` after FastAPI accepts the bearer token on `/api/v1/users/me`.
+Phase 2 verification coverage and remaining live checks are recorded in
+[the authentication architecture](docs/AUTH_ARCHITECTURE.md#phase-2-verification).
 
 ```powershell
 cd d:\FollowTrace\backend

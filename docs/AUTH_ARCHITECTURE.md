@@ -75,3 +75,22 @@ Phase 2 introduces production-grade user authentication and account management b
 ## 5. Database Schema (Supabase Postgres + RLS)
 
 See `docs/supabase_schema.sql` for the `public.profiles` table, auto-creation trigger on `auth.users`, and Row-Level Security policies (`auth.uid() = id`).
+
+## Phase 2 verification
+
+On the Windows development host, browser sign-in established a session, but
+Node rejected the Supabase certificate chain during server-side verification.
+The documented system-CA startup command allows Node to verify that chain.
+The server client awaits Next.js `io()` before Supabase checks session expiry,
+which keeps its clock read inside request-time rendering.
+
+Browser checks cover dashboard reload, profile navigation, FastAPI verification,
+sign-out, guest redirects, invalid login, expired callbacks, and recovery requests.
+Mailbox delivery, successful confirmation and recovery, and isolation between
+two live accounts require separately controlled test accounts. Policy inspection
+alone does not establish which policies are deployed.
+
+Account deletion requires a verified JWT with a password authentication method
+in its signed `amr` claim within the preceding five minutes. The backend derives
+the deletion target from the verified subject. Regression tests mock the admin
+operation. Live deletion requires explicit approval for a disposable account.
