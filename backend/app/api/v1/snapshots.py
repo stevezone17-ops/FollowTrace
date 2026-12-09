@@ -1,0 +1,147 @@
+from datetime import date
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Header, Query, Request, Response
+
+from app.api.deps import get_access_token, get_current_user
+from app.api.v1.exports import process_export
+from app.core.exceptions import AppError
+from app.schemas.auth import AuthenticatedUser
+from app.schemas.history import Comparison, Snapshot, SnapshotDetail
+from app.services.history import compare, snapshot_records
+from app.services.snapshot_store import SnapshotStore
+
+router = APIRouter(prefix="/snapshots", tags=["Snapshot history"])
+
+
+def store(
+    token: Annotated[str, Depends(get_access_token)],
+    user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+):
+    return SnapshotStore(token, user.user_id)
+
+
+Store = Annotated[SnapshotStore, Depends(store)]
+
+
+@router.post("", response_model=Snapshot)
+async def create(
+    request: Request,
+    response: Response,
+    database: Store,
+    x_instagram_account: Annotated[str, Header(pattern=r"^[a-z0-9._]{1,30}$")],
+    x_export_date: Annotated[date, Header()],
+):
+    if x_export_date > date.today() or x_export_date < date(2010, 1, 1):
+        raise AppError("Confirm a valid export date.", "invalid_date", 422)
+    analysis = await process_export(request, response)
+    records, fingerprint, warnings = snapshot_records(analysis)
+    snapshot_id = await database.request(
+        "POST",
+        "rpc/save_instagram_snapshot",
+        body={
+            "p_handle": x_instagram_account,
+            "p_date": x_export_date.isoformat(),
+            "p_fingerprint": fingerprint,
+            "p_records": records,
+            "p_warnings": warnings,
+        },
+    )
+    return await database.detail(snapshot_id)
+
+
+@router.get("", response_model=list[Snapshot])
+async def listing(
+    response: Response,
+    database: Store,
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+):
+    response.headers["Cache-Control"] = "no-store"
+    return await database.snapshots(limit, offset)
+
+
+@router.get("/compare", response_model=Comparison)
+async def comparison(
+    response: Response,
+    database: Store,
+    earlier: UUID,
+    later: UUID,
+    category: str = "lost_followers",
+    search: str = "",
+    limit: int = Query(25, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+):
+    response.headers["Cache-Control"] = "no-store"
+    old, new = await database.detail(earlier), await database.detail(later)
+    if old["export_date"] > new["export_date"]:
+        old, new = new, old
+    result = compare(old, new, await database.records(old["id"]), await database.records(new["id"]))
+    if category not in result["changes"]:
+        raise AppError("Unknown change category.", "invalid_category", 422)
+    rows = [name for name in result.pop("changes")[category] if search.lower() in name]
+    return {
+        **result,
+        "category": category,
+        "total": len(rows),
+        "records": rows[offset : offset + limit],
+    }
+
+
+@router.get("/growth", response_model=list[Snapshot])
+async def growth(
+    response: Response, database: Store, account: str = Query(pattern=r"^[a-z0-9._]{1,30}$")
+):
+    response.headers["Cache-Control"] = "no-store"
+    rows = await database.request(
+        "GET",
+        "instagram_snapshots",
+        {
+            "owner_id": "eq." + database.owner,
+            "select": "*,instagram_datasets!inner(handle)",
+            "instagram_datasets.handle": "eq." + account,
+            "order": "export_date.asc,id.asc",
+            "limit": 1000,
+        },
+    )
+    return rows
+
+
+@router.get("/{snapshot_id}", response_model=SnapshotDetail)
+async def detail(
+    snapshot_id: UUID,
+    response: Response,
+    database: Store,
+    limit: int = Query(25, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+):
+    response.headers["Cache-Control"] = "no-store"
+    item = await database.detail(snapshot_id)
+    records = await database.request(
+        "GET",
+        "instagram_relationships",
+        {
+            "snapshot_id": "eq." + str(snapshot_id),
+            "owner_id": "eq." + database.owner,
+            "select": "username,direction,relationship_timestamp",
+            "order": "direction.asc,username.asc",
+            "limit": limit,
+            "offset": offset,
+        },
+    )
+    return {"snapshot": item, "records": records}
+
+
+@router.delete("/{snapshot_id}")
+async def delete(snapshot_id: UUID, database: Store):
+    await database.detail(snapshot_id)
+    await database.request(
+        "DELETE",
+        "instagram_snapshots",
+        {
+            "id": "eq." + str(snapshot_id),
+            "owner_id": "eq." + database.owner,
+        },
+    )
+    return {"status": "deleted"}

@@ -28,6 +28,7 @@ class Settings(BaseSettings):
 
     # Supabase Authentication
     supabase_url: str = ""
+    supabase_publishable_key: str = ""
     supabase_jwt_secret: str = ""
     supabase_service_role_key: str = ""
     supabase_jwt_audience: str = "authenticated"
