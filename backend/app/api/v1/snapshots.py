@@ -141,9 +141,16 @@ async def detail(
     database: Store,
     limit: int = Query(25, ge=1, le=100),
     offset: int = Query(0, ge=0),
+    direction: str | None = Query(None, pattern="^(follower|following)$"),
+    search: str = Query("", max_length=30, pattern=r"^[a-zA-Z0-9._]*$"),
 ):
     response.headers["Cache-Control"] = "no-store"
     item = await database.detail(snapshot_id)
+    filters = {}
+    if direction:
+        filters["direction"] = "eq." + direction
+    if search:
+        filters["username"] = "ilike.*" + search.lower() + "*"
     records = await database.request(
         "GET",
         "instagram_relationships",
@@ -154,6 +161,7 @@ async def detail(
             "order": "direction.asc,username.asc",
             "limit": limit,
             "offset": offset,
+            **filters,
         },
     )
     return {"snapshot": item, "records": records}

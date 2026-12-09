@@ -25,7 +25,7 @@ type Comparison = {
     records: string[];
     total: number;
     warnings: string[];
-    net_follower_growth: number;
+    total_relationship_changes: number; net_follower_growth: number;
     net_following_growth: number;
     follower_growth_percentage: number | null;
     retention_percentage: number | null;
@@ -164,7 +164,7 @@ export function SnapshotHistory({ revision }: {
         <Button disabled={!oldId || !newId || oldId === newId || loading} onClick={() => void compare()}>Compare snapshots</Button>
         {comparison && <div className="space-y-3"><p>{comparison.from_date} to {comparison.to_date}</p>
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">{Object.entries(comparison.counts).map(([k, v]) => <div key={k}><dt>{k.replaceAll("_", " ")}</dt><dd className="text-xl">{v}</dd></div>)}</dl>
-          <p>Net followers {comparison.net_follower_growth} · Net following {comparison.net_following_growth} · Growth {comparison.follower_growth_percentage === null ? "No baseline" : comparison.follower_growth_percentage + "%"} · Retention {comparison.retention_percentage === null ? "No baseline" : comparison.retention_percentage + "%"} · Reciprocity change {comparison.reciprocity_change} percentage points</p>
+          <p>Total relationship changes {comparison.total_relationship_changes} ? Net followers {comparison.net_follower_growth} · Net following {comparison.net_following_growth} · Growth {comparison.follower_growth_percentage === null ? "No baseline" : comparison.follower_growth_percentage + "%"} · Retention {comparison.retention_percentage === null ? "No baseline" : comparison.retention_percentage + "%"} · Reciprocity change {comparison.reciprocity_change} percentage points</p>
           {comparison.warnings.map(w => <p key={w} className="text-sm text-muted">{w}</p>)}
           <ul>{comparison.records.map(name => <li key={name}>{name}</li>)}</ul><p>{comparison.total} matching changes</p>
           <div className="flex gap-2"><Button disabled={!page} onClick={() => setPage(page - 1)}>Previous changes</Button><Button disabled={(page + 1) * 25 >= comparison.total} onClick={() => setPage(page + 1)}>Next changes</Button></div>
