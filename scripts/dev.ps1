@@ -10,7 +10,7 @@ $BackendCmd = "Set-Location '$RootDir\backend'; .\.venv\Scripts\uvicorn.exe app.
 $FrontendCmd = "Set-Location '$RootDir\frontend'; npm run dev:system-ca"
 
 Write-Host "Starting FollowTrace Backend on http://127.0.0.1:8000 ..." -ForegroundColor Cyan
-Start-Process powershell -ArgumentList "-NoExit", "-Command", $BackendCmd
+Start-Process powershell -ArgumentList "-NoExit", "-Command", $BackendCmd -WindowStyle Hidden
 
 Write-Host "Starting FollowTrace Frontend on http://localhost:3000 ..." -ForegroundColor Cyan
-Start-Process powershell -ArgumentList "-NoExit", "-Command", $FrontendCmd
+Start-Process powershell -ArgumentList "-NoExit", "-Command", $FrontendCmd -WindowStyle Hidden
