@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { authenticatedApiRequest } from "@/lib/authenticated-api";
@@ -77,16 +78,89 @@ export function ExportWorkspace() {
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">{(Object.keys(metrics) as (keyof typeof metrics)[]).map(k =>
           <div className="rounded-lg border border-border p-3" key={k}><dt className="text-xs text-muted">{metrics[k]}</dt>
           <dd className="text-xl">{result[k]}{["reciprocity","mutual_percentage"].includes(k) ? "%" : ""}</dd></div>)}</dl>
-        <div className="flex flex-wrap gap-2"><Input aria-label="Search accounts" placeholder="Search username" value={search}
-          onChange={e => { setSearch(e.target.value); setPage(0); }} />
-          <select aria-label="Relationship category" className="bg-background" value={filter} onChange={e => {setFilter(e.target.value); setPage(0);}}>
-            <option value="">All relationships</option>{["Mutual","Not following back","Followers not followed back"].map(c=><option key={c}>{c}</option>)}</select>
-          <Button variant="outline" onClick={()=>{setReverse(!reverse);setPage(0);}}>Username {reverse ? "Z–A" : "A–Z"}</Button></div>
-        <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th>Username</th><th>Relationship</th><th>Relationship date (UTC)</th></tr></thead>
-          <tbody>{rows.slice(page*25,(page+1)*25).map(a=><tr key={a.username}><td><a href={a.url} target="_blank" rel="noreferrer">{a.username}</a></td><td>{a.category}</td>
-          <td>{a.timestamp === null ? "Unavailable" : new Date(a.timestamp*1000).toISOString().slice(0,10)}</td></tr>)}</tbody></table></div>
-        <p>{rows.length} matching accounts</p><div className="flex gap-2"><Button variant="outline" disabled={!page} onClick={()=>setPage(page-1)}>Previous</Button>
-          <Button variant="outline" disabled={(page+1)*25>=rows.length} onClick={()=>setPage(page+1)}>Next</Button></div>
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+          <Input
+            aria-label="Search accounts"
+            placeholder="Search username"
+            value={search}
+            onChange={event => { setSearch(event.target.value); setPage(0); }}
+          />
+          <select
+            aria-label="Relationship category"
+            className="h-9 min-w-0 rounded-lg border border-border bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            value={filter}
+            onChange={event => { setFilter(event.target.value); setPage(0); }}
+          >
+            <option value="">All relationships</option>
+            {["Mutual", "Not following back", "Followers not followed back"].map(category => (
+              <option key={category}>{category}</option>
+            ))}
+          </select>
+          <Button variant="outline" onClick={() => { setReverse(!reverse); setPage(0); }}>
+            Username {reverse ? "Z?A" : "A?Z"}
+          </Button>
+        </div>
+        <div className="overflow-hidden rounded-xl border border-border">
+          <table className="block w-full text-left text-sm sm:table sm:table-fixed">
+            <caption className="sr-only">Accounts in your Instagram export</caption>
+            <thead className="hidden border-b border-border bg-surface-elevated sm:table-header-group">
+              <tr>
+                <th scope="col" className="w-[36%] px-5 py-3 text-xs font-medium text-muted">Username</th>
+                <th scope="col" className="w-[36%] px-5 py-3 text-xs font-medium text-muted">Relationship</th>
+                <th scope="col" className="px-5 py-3 text-right text-xs font-medium text-muted">Relationship date (UTC)</th>
+              </tr>
+            </thead>
+            <tbody className="block divide-y divide-border sm:table-row-group">
+              {rows.slice(page * 25, (page + 1) * 25).map(account => (
+                <tr key={account.username} className="block space-y-3 p-4 transition-colors hover:bg-surface-elevated/50 sm:table-row sm:space-y-0 sm:p-0">
+                  <td className="block sm:table-cell sm:px-5 sm:py-4">
+                    <a
+                      className="inline-block max-w-full break-all rounded-sm font-medium text-foreground underline-offset-4 hover:text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                      href={account.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {account.username}
+                    </a>
+                  </td>
+                  <td className="block sm:table-cell sm:px-5 sm:py-4">
+                    <Badge
+                      variant={account.category === "Mutual" ? "success" : account.category === "Not following back" ? "warning" : "accent"}
+                      className="max-w-full whitespace-normal"
+                    >
+                      {account.category}
+                    </Badge>
+                  </td>
+                  <td className="block text-xs tabular-nums text-muted sm:table-cell sm:px-5 sm:py-4 sm:text-right">
+                    <span className="mr-2 sm:hidden">Relationship date (UTC)</span>
+                    {account.timestamp === null ? "Unavailable" : (
+                      <time dateTime={new Date(account.timestamp * 1000).toISOString()}>
+                        {new Date(account.timestamp * 1000).toISOString().slice(0, 10)}
+                      </time>
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {rows.length === 0 && (
+                <tr className="block sm:table-row">
+                  <td colSpan={3} className="block px-5 py-10 text-center text-muted sm:table-cell">
+                    No accounts match your search and filter.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted" role="status">
+            {rows.length} matching accounts
+            {rows.length > 0 && <span className="ml-2">? {page * 25 + 1}?{Math.min((page + 1) * 25, rows.length)} shown</span>}
+          </p>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" disabled={!page} onClick={() => setPage(page - 1)}>Previous</Button>
+            <Button variant="outline" disabled={(page + 1) * 25 >= rows.length} onClick={() => setPage(page + 1)}>Next</Button>
+          </div>
+        </div>
       </section>}
     </CardContent></Card>;
 }
