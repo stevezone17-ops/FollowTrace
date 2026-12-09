@@ -1,3 +1,4 @@
+from asyncio import gather
 from datetime import date
 from typing import Annotated
 from uuid import UUID
@@ -74,10 +75,13 @@ async def comparison(
     offset: int = Query(0, ge=0),
 ):
     response.headers["Cache-Control"] = "no-store"
-    old, new = await database.detail(earlier), await database.detail(later)
+    old, new = await gather(database.detail(earlier), database.detail(later))
     if old["export_date"] > new["export_date"]:
         old, new = new, old
-    result = compare(old, new, await database.records(old["id"]), await database.records(new["id"]))
+    old_records, new_records = await gather(
+        database.records(old["id"]), database.records(new["id"])
+    )
+    result = compare(old, new, old_records, new_records)
     if category not in result["changes"]:
         raise AppError("Unknown change category.", "invalid_category", 422)
     rows = [name for name in result.pop("changes")[category] if search.lower() in name]
@@ -89,7 +93,7 @@ async def comparison(
     }
 
 
-@router.get("/growth", response_model=list[Snapshot])
+@router.get("/growth")
 async def growth(
     response: Response, database: Store, account: str = Query(pattern=r"^[a-z0-9._]{1,30}$")
 ):
@@ -102,10 +106,32 @@ async def growth(
             "select": "*,instagram_datasets!inner(handle)",
             "instagram_datasets.handle": "eq." + account,
             "order": "export_date.asc,id.asc",
-            "limit": 1000,
+            "limit": 101,
         },
     )
-    return rows
+    if len(rows) > 100:
+        raise AppError(
+            "Growth charts support up to 100 snapshots per account.",
+            "history_chart_limit",
+            422,
+        )
+    points = []
+    previous = None
+    previous_records = None
+    for row in rows:
+        current_records = await database.records(row["id"])
+        change = None
+        if previous and previous["export_date"] < row["export_date"]:
+            change = compare(previous, row, previous_records, current_records)
+        points.append(
+            {
+                **Snapshot.model_validate(row).model_dump(mode="json"),
+                "new_followers": change["counts"]["new_followers"] if change else None,
+                "lost_followers": change["counts"]["lost_followers"] if change else None,
+            }
+        )
+        previous, previous_records = row, current_records
+    return points
 
 
 @router.get("/{snapshot_id}", response_model=SnapshotDetail)

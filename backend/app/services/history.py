@@ -56,6 +56,8 @@ def compare(old, new, old_records, new_records):
         "no_longer_mutual": mutual_before - mutual_after,
         "new_non_mutual": (following_after - after) - (following_before - before),
         "resolved_non_mutual": (following_before - before) - (following_after - after),
+        "new_followers_only": (after - following_after) - (before - following_before),
+        "resolved_followers_only": (before - following_before) - (after - following_after),
     }
     delta = len(after) - len(before)
     old_reciprocity = 100 * len(mutual_before) / len(following_before) if following_before else 0
