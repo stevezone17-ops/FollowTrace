@@ -147,3 +147,18 @@ def test_snapshot_endpoints_and_ownership(monkeypatch):
     )
     assert response.status_code == 422
     fake.request.assert_not_called()
+
+
+def test_snapshot_delete_uses_atomic_owner_cleanup(monkeypatch):
+    client = TestClient(app)
+    identifier = str(uuid4())
+    fake = AsyncMock()
+    fake.detail.return_value = {"id": identifier}
+    fake.request.return_value = True
+    monkeypatch.setitem(app.dependency_overrides, store, lambda: fake)
+    assert client.delete("/api/v1/snapshots/" + identifier).status_code == 200
+    fake.request.assert_awaited_once_with(
+        "POST", "rpc/delete_instagram_snapshot", body={"p_snapshot": identifier}
+    )
+    fake.request.return_value = False
+    assert client.delete("/api/v1/snapshots/" + identifier).status_code == 404

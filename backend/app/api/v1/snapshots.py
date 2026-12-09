@@ -170,12 +170,11 @@ async def detail(
 @router.delete("/{snapshot_id}")
 async def delete(snapshot_id: UUID, database: Store):
     await database.detail(snapshot_id)
-    await database.request(
-        "DELETE",
-        "instagram_snapshots",
-        {
-            "id": "eq." + str(snapshot_id),
-            "owner_id": "eq." + database.owner,
-        },
+    deleted = await database.request(
+        "POST",
+        "rpc/delete_instagram_snapshot",
+        body={"p_snapshot": str(snapshot_id)},
     )
+    if not deleted:
+        raise AppError("Snapshot not found.", "snapshot_not_found", 404)
     return {"status": "deleted"}

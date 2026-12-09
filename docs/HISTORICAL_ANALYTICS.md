@@ -25,6 +25,14 @@ The local PostgreSQL tests execute real RLS policies using two synthetic JWT sub
 
 On December 9, 2026, the configured project's REST schema probe returned PGRST205 for instagram_snapshots. The migration has therefore not been verified as deployed. The local database-backed browser workflow passed using two synthetic exports, and the regular signed-in dashboard continued to show API Verified. The frontend dependency advisory check returned zero vulnerabilities on that date.
 
+## Live verification on December 10, 2026
+
+The first migration is deployed. Account A could read its own datasets, snapshots and relationship rows. Anonymous requests to all three tables returned 401. Two synthetic exports were saved under a dedicated QA identity, survived application restart, and produced the expected comparison: one new follower, one lost follower, one retained follower, two newly mutual relationships, zero net follower growth, 50 percent retention and a 16.67 percentage point reciprocity increase. A duplicate save was rejected.
+
+After manual sign-in, account B could save its own synthetic snapshot. B saw zero rows for A's synthetic snapshot IDs and relationships. The API returned 404 for both foreign snapshot IDs. Direct UPDATE returned 403, and direct DELETE affected zero rows. Returning to A confirmed the protected baseline remained unchanged. All three synthetic snapshots and their relationships were deleted.
+
+Deletion retained empty dataset identities. Apply migration 202612100001_snapshot_cleanup.sql to enable owner-scoped empty-identity cleanup and atomic snapshot deletion. This migration is also covered by database CI. Cleanup serializes on the dataset row to avoid deleting a dataset while another snapshot save is using it. Email recovery verification remains pending manual mailbox access.
+
 ## Local database integration rig
 
 The optional browser test uses synthetic HS256 test identities against a separate loopback API on port 18082, a PostgREST container on localhost port 18081, and PostgreSQL with no published database port. This rig is test-only and does not modify the application's authentication configuration.
