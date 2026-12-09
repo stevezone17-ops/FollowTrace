@@ -16,7 +16,7 @@ export function CtaSection() {
         </h2>
         <p className="mx-auto mt-4 max-w-xl text-sm text-muted leading-relaxed sm:text-base">
           Try the interactive demonstration dashboard right now or review the
-          export workflow to prepare for upcoming snapshot uploads.
+          export workflow to analyze your relationship files.
         </p>
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Link

@@ -9,7 +9,7 @@ const FAQ_ITEMS = [
   {
     question: "How does FollowTrace work?",
     answer:
-      "FollowTrace analyzes official Followers and Following data exports that you request from Instagram Accounts Center. In Phase 1, you can explore the interface with fictional demo data; in upcoming phases, uploading your export will automatically map mutuals, non-mutuals, and snapshot-to-snapshot changes.",
+      "FollowTrace analyzes official Followers and Following data exports that you request from Instagram Accounts Center. The signed-in dashboard calculates mutuals and one-way relationships from one export. A separate demo uses fictional data.",
   },
   {
     question: "Can I see who unfollowed me?",

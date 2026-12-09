@@ -26,7 +26,7 @@ export function FeaturesSection() {
         />
         <div className="flex items-center gap-2 shrink-0">
           <Badge variant="success">Available in Demo</Badge>
-          <Badge variant="muted">Live Upload: Planned</Badge>
+          <Badge variant="muted">Export uploads available</Badge>
         </div>
       </div>
 
