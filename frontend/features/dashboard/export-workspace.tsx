@@ -97,7 +97,7 @@ export function ExportWorkspace() {
             ))}
           </select>
           <Button variant="outline" onClick={() => { setReverse(!reverse); setPage(0); }}>
-            Username {reverse ? "Z?A" : "A?Z"}
+            Username {reverse ? "Z to A" : "A to Z"}
           </Button>
         </div>
         <div className="overflow-hidden rounded-xl border border-border">

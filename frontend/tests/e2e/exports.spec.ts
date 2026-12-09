@@ -36,7 +36,10 @@ test("mobile export selection, loading, validation, drop, results and filters", 
   await page.route(endpoint, r => r.fulfill({json:{
     followers:1, following:1, mutual:1, not_following_back:0, followers_only:0,
     reciprocity:100, mutual_percentage:100, valid:2, invalid:0, duplicates:0,
-    accounts:[{username:"demo_mutual",category:"Mutual",timestamp:null,url:"https://www.instagram.com/demo_mutual/"}],
+    accounts:Array.from({length:30}, (_, index) => ({
+      username: index === 0 ? "demo_mutual" : `sample_${String(index).padStart(2, "0")}`,
+      category:"Mutual",timestamp:null,url:"https://www.instagram.com/demo_mutual/",
+    })),
   }}));
   const transfer = await page.evaluateHandle(() => {
     const data = new DataTransfer();
@@ -49,6 +52,13 @@ test("mobile export selection, loading, validation, drop, results and filters", 
   await expect(page.getByText("followers_1.json", {exact:false})).toBeVisible();
   await page.getByRole("button", {name:"Analyze export"}).click();
   await expect(page.getByRole("link", {name:"demo_mutual"})).toBeVisible();
+  await page.getByRole("button", {name:"Next",exact:true}).click();
+  await expect(page.getByRole("link", {name:"sample_29",exact:true})).toBeVisible();
+  await page.getByRole("button", {name:"Previous",exact:true}).click();
+  await page.getByRole("button", {name:"Username A to Z",exact:true}).click();
+  await expect(page.locator("tbody a").first()).toHaveText("sample_29");
+  await page.getByRole("button", {name:"Username Z to A",exact:true}).click();
+  await expect(page.locator("tbody a").first()).toHaveText("demo_mutual");
   await page.getByLabel("Search accounts").fill("absent");
   await expect(page.getByText("0 matching accounts")).toBeVisible();
   await page.getByLabel("Search accounts").fill("");
