@@ -11,3 +11,43 @@ The SHA-256 fingerprint covers sorted normalized relationships and per-direction
 ## Development process investigation
 
 The previous launcher reported success immediately after spawning hidden shells. It did not observe HTTP readiness, child failure, or duplicate processes. The retained Next.js logs do not establish the cause of the earlier hang. The revised script checks listening process ownership, waits for successful HTTP responses, captures startup logs under .dev, and tracks process IDs and start times for shutdown. It reuses healthy existing services. Use scripts/dev.ps1 -Stop to stop script-owned process trees.
+
+## Supabase setup and live verification
+
+1. Open the test project's SQL Editor. Run the complete migration file once. Keep the migration in Git as the source of truth.
+2. Set SUPABASE_PUBLISHABLE_KEY in backend/.env to the project's public publishable or legacy anon key. Keep SUPABASE_URL pointed at the same project as the frontend. Restart FastAPI after changing configuration.
+3. Sign in as test user A. Analyze a synthetic export, confirm the account handle and export date, check the storage consent box, then save. Repeat with a later date and a known change.
+4. Refresh the dashboard and compare the saved exports. Confirm list counts and search results match the synthetic sets.
+5. In a separate browser profile, sign in as test user B. Confirm A's history is absent. Save B's own synthetic history. Attempt A's known snapshot ID through the authenticated API and direct Supabase REST API. Expect an empty REST read or API 404. Cross-user modification must fail or affect zero rows.
+6. Check an anonymous REST request cannot read any of the three tables. Direct INSERT and UPDATE are intentionally denied even for owners. Saving uses the authenticated RPC and deleting uses the owner-scoped snapshot DELETE operation.
+
+The local PostgreSQL tests execute real RLS policies using two synthetic JWT subjects. They do not establish deployed project configuration or mailbox behavior. Successful live confirmation, password recovery and deployed two-account isolation still require controlled accounts.
+
+On December 9, 2026, the configured project's REST schema probe returned PGRST205 for instagram_snapshots. The migration has therefore not been verified as deployed. The local database-backed browser workflow passed using two synthetic exports, and the regular signed-in dashboard continued to show API Verified. The frontend dependency advisory check returned zero vulnerabilities on that date.
+
+## Local database integration rig
+
+The optional browser test uses synthetic HS256 test identities against a separate loopback API on port 18082, a PostgREST container on localhost port 18081, and PostgreSQL with no published database port. This rig is test-only and does not modify the application's authentication configuration.
+
+Create a PostgreSQL 17 test database. Apply backend/tests/database/bootstrap.sql, then the migration, then backend/tests/database/isolation.sql with psql ON_ERROR_STOP enabled. The bootstrap is only for a disposable local database. Supabase already provides its auth schema and roles.
+
+For the browser rig, PostgREST must use the test database, public schema, anon role and the synthetic secret specified in backend/tests/local_history_server.py. Start the rig from backend with:
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn tests.local_history_server:app --host 127.0.0.1 --port 18082
+```
+
+From frontend, enable the opt-in test:
+
+```powershell
+$env:FOLLOWTRACE_DATABASE_E2E = "1"
+npm run test:e2e -- tests/e2e/history-database.spec.ts
+```
+
+The test creates two synthetic snapshots, checks persisted API results and displayed comparison counts, and deletes its snapshots. The test bundle's transport adapter is excluded from the production application.
+
+## Limits and privacy
+
+History lists and detail records have bounded pagination. Comparison results support category, search and pagination. Growth charts support up to 100 snapshots per account and report a clear error beyond that limit. Snapshots with the same export date can be saved but cannot be compared as a time interval. Zero follower baselines have unavailable percentage growth and retention. New/lost chart series use only actual consecutive snapshot comparisons.
+
+Stored data comprises the confirmed account handle, export date, server upload time, parser version, warnings, fingerprint, counts, usernames, directions and available relationship dates. Raw archives remain temporary. Deleting a snapshot cascades to its records. Deleting the authenticated account cascades to all owned datasets and snapshots. HTTP client and access logs are suppressed because URLs can contain private handles and searches.

@@ -3,7 +3,9 @@
 **Privacy-first Instagram follower analytics platform.**  
 Understand your Instagram connections, discover follower changes, and gain meaningful insights into your social circle — without sharing your Instagram password.
 
-> Phase 3 delivers authenticated, in-memory Instagram export analysis. Phase 4 historical snapshot comparison awaits separate approval.
+> Phase 4 adds explicit snapshot storage and historical comparisons on its feature branch. Apply the documented database migration before enabling saved history.
+
+See [historical analytics setup](docs/HISTORICAL_ANALYTICS.md) for database configuration, storage consent, local database tests, and remaining live verification.
 
 See the [Instagram export guide](docs/INSTAGRAM_EXPORTS.md) for upload instructions, accepted schemas, privacy boundaries, and metric definitions.
 

@@ -57,7 +57,7 @@ export function SnapshotHistory({ revision }: {
         }[];
     }>();
     const [metric, setMetric] = useState("follower_count");
-    const load = useCallback(() => authenticatedApiRequest<Snapshot[]>(`/api/v1/snapshots?limit=50&offset=${offset}`), [offset]);
+    const load = useCallback(() => authenticatedApiRequest<Snapshot[]>(`/api/v1/snapshots?limit=50&offset=${offset}`, { timeoutMs: 60000 }), [offset]);
     useEffect(() => {
         let active = true;
         load().then(data => {
@@ -105,7 +105,7 @@ export function SnapshotHistory({ revision }: {
     }
     async function view(item: Snapshot) {
         try {
-            setDetail(await authenticatedApiRequest("/api/v1/snapshots/" + item.id));
+            setDetail(await authenticatedApiRequest("/api/v1/snapshots/" + item.id, { timeoutMs: 60000 }));
             setPoints(await authenticatedApiRequest<Snapshot[]>("/api/v1/snapshots/growth?account=" + encodeURIComponent(item.instagram_datasets.handle), { timeoutMs: 60000 }));
             setError("");
         }
