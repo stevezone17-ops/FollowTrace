@@ -53,8 +53,11 @@ export async function apiRequest<T>(
     });
 
     if (!response.ok) {
+      const failure = await response.json().catch(() => null);
       throw new ApiRequestError(
-        `API request failed with status ${response.status}`,
+        typeof failure?.error?.message === "string"
+          ? failure.error.message
+          : `API request failed with status ${response.status}`,
         { statusCode: response.status }
       );
     }

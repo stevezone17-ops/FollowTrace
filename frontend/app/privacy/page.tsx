@@ -49,7 +49,7 @@ export default function PrivacyPage() {
               3. Data Retention &amp; Deletion
             </h2>
             <p>
-              The API processes uploaded files in memory for one request. Resetting or reloading the dashboard clears the results from the page.
+              Temporary analysis processes files in memory for one request. Saving a snapshot requires explicit consent and retains the confirmed account handle, usernames, relationship dates and export metadata. Snapshot deletion removes its relationship records. Account deletion removes all owned snapshots. Raw archives are discarded.
             </p>
           </section>
 

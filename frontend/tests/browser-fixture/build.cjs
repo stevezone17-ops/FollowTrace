@@ -17,7 +17,8 @@ module.exports = function build(directory) {
     },
     module: { rules: [{ test: /\.tsx?$/, loader: path.join(__dirname, "loader.cjs") }] },
     plugins: [new webpack.DefinePlugin({
-      "process.env.NEXT_PUBLIC_API_BASE_URL": JSON.stringify("http://localhost:8000"),
+      "process.env.NEXT_PUBLIC_API_BASE_URL": JSON.stringify(process.env.FOLLOWTRACE_TEST_API || "http://localhost:8000"),
+      "process.env.FOLLOWTRACE_TEST_TOKEN": JSON.stringify(process.env.FOLLOWTRACE_TEST_TOKEN || ""),
       "process.env.NEXT_PUBLIC_SUPABASE_URL": "undefined",
       "process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "undefined",
       "process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY": "undefined",

@@ -3,6 +3,7 @@ from fastapi import status
 
 from app.core.config import Settings
 from app.core.exceptions import AppError
+from app.core.tls import TLS_CONTEXT
 
 
 class SupabaseAccountDeletionService:
@@ -24,7 +25,7 @@ class SupabaseAccountDeletionService:
         base_url = self._settings.supabase_url.strip().rstrip("/")
         admin_url = f"{base_url}/auth/v1/admin/users/{user_id}"
 
-        async with httpx.AsyncClient(timeout=10.0) as client:
+        async with httpx.AsyncClient(timeout=10.0, verify=TLS_CONTEXT) as client:
             response = await client.delete(
                 admin_url,
                 headers={

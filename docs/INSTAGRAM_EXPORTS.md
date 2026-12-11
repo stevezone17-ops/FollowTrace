@@ -10,6 +10,8 @@ Select all relationship JSON files from one export together or select its ZIP. A
 
 Sign in, open the dashboard, browse for files or drop them onto the upload area, and choose **Analyze export**. Reset clears the selected files and results. The fictional demonstration workspace below the upload area uses its own data.
 
+Saving history is a separate opt-in action. Confirm the Instagram account and export date, then consent to store the normalized relationships. Saved snapshots survive page reloads until deleted. See [historical analytics](HISTORICAL_ANALYTICS.md) for the migration, retention details and comparison semantics.
+
 `POST /api/v1/exports/process` requires a Supabase bearer token. Send a ZIP as the raw body with `Content-Type: application/zip`. For loose JSON files, use `application/json` with an array of objects containing `name` (the original basename) and `content` (the UTF-8 JSON text). The endpoint returns counts, normalized relationships, and record diagnostics. Validation errors use the standard FastAPI application error envelope.
 
 The server recognizes `followers.json`, numbered `followers_N.json`, and `following.json` in nested directories. Lists may be bare or wrapped in `relationships_followers` or `relationships_following`. Numbered parts must start at one and be consecutive. A missing final part or files mixed from different exports cannot always be detected. HTML and encrypted archives are unsupported. Unrelated safe archive entries are ignored.

@@ -18,6 +18,7 @@ test("mobile export selection, loading, validation, drop, results and filters", 
   }));
   await page.goto("http://localhost:8000/component");
   await page.addScriptTag({ path: path.join(directory, "workspace.js") });
+  await page.route("**/api/v1/snapshots*", r=>r.fulfill({json:[]}));
   const endpoint = "**/api/v1/exports/process";
   let release!: () => void;
   const pending = new Promise<void>(resolve => { release = resolve; });
