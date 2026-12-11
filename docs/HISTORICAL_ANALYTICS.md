@@ -35,6 +35,16 @@ Deletion retained empty dataset identities. Apply migration 202612100001_snapsho
 
 On December 11, the deployed cleanup RPCs successfully deleted a new synthetic snapshot and account A's empty QA identity. The protected baseline metadata was identical before and after. Both RPCs rejected anonymous requests with 401. Backend HTTPX clients now use Python's system trust context because the default HTTPX CA bundle rejected the host's trusted certificate chain. Certificate and hostname verification remain enabled.
 
+### Final verification on December 11, 2026
+
+The user completed account B's password reset and signed in with the new password manually. Browser verification then observed an authenticated, email-confirmed session, successful authenticated backend communication (API Verified), and continued dashboard access after refresh. Password entry and mailbox interactions were performed by the user; automated tests do not independently establish email delivery or recovery-link behavior.
+
+Using B's session, both deployed cleanup functions completed successfully: a newly created synthetic snapshot was deleted atomically, and B's remaining empty QA identity was removed. No labels for either dedicated QA handle remained visible to B, and the dashboard contained no saved snapshot rows. Snapshot metadata before and after cleanup matched. A's empty QA identity had already been removed in its own session with the real baseline unchanged. No real export or baseline was deleted or modified. Temporary browser verification assets were removed from the public directory after testing.
+
+Regression evidence for the final implementation: 27 backend tests passed; Ruff passed; six frontend unit tests passed; lint, TypeScript and production build passed. The regular Playwright suite passed seven tests and skipped two credential/opt-in tests. The optional database-backed browser workflow was executed separately and passed. Local PostgreSQL tests exercised actual migrations, RLS, rollback, duplicate prevention and cascading cleanup. GitHub Actions run 48710654529 passed Frontend Validation, Backend Validation and Snapshot Database Validation for implementation commit 213bfee. Documentation-only changes receive a subsequent CI run.
+
+Phase 4 is ready for merge review, subject to its documented limits and repository checks. No merge or Phase 5 implementation is authorized by this verification.
+
 ## Local database integration rig
 
 The optional browser test uses synthetic HS256 test identities against a separate loopback API on port 18082, a PostgREST container on localhost port 18081, and PostgreSQL with no published database port. This rig is test-only and does not modify the application's authentication configuration.
