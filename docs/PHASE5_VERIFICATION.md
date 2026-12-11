@@ -9,12 +9,15 @@ Phase 5 is in progress. This ledger records executed checks rather than release 
 - Preserved all three existing stashes and the untracked frontend/AGENTS.md and frontend/test-results/ paths.
 - Reviewed architecture/authentication/export/history documents, database migrations, CI, dependency manifests, snapshot API/storage/analytics and dashboard integration points.
 - Backend baseline: 27 pytest tests passed; Ruff passed. One Starlette TestClient dependency deprecation warning remains.
-- Frontend baseline: six unit tests passed. Lint, TypeScript, browser and production-build execution in progress; outcomes will be recorded when complete. New browser artifacts target ignored `.dev/phase5-baseline-playwright`, preserving previous results.
-- Local database rerun not yet executed: Docker Linux engine is not running. Previous Phase 4 database CI is historical evidence, not a Phase 5 test result.
+- Frontend baseline: six unit tests passed; lint, TypeScript and production build passed; seven browser tests passed and two credential/opt-in tests skipped. New browser artifacts target ignored `.dev/phase5-baseline-playwright`, preserving previous results.
+- Local PostgreSQL 17 migrations and all three SQL regression scripts passed in the dedicated `followtrace-phase5-db` container after the user moved Docker storage to D:. Existing RLS/cleanup behavior and new workspace creation/edit/access, duplicate handling, owner isolation, recent-password rejection, confirmation and cascading deletion were executed with synthetic data. Transactions roll back test records.
 
 ## Milestone record
 
 Planning milestone: PHASE5_PLAN.md defines additive workspace design, trust boundaries, report/privacy controls, deployment gates and incremental acceptance criteria. Push/CI results are recorded after publication.
+
+- `0ffd74c`: architecture and verification plan; first successful Phase 5 push. CI run 48715811839 passed all three jobs.
+- Workspace schema milestone: additive migration `202612110001_workspaces.sql`, explicit workspace retention, owner-scoped RPCs and database regressions. This migration is tested locally, not applied to the live Supabase project. Native PostgreSQL download was cancelled when the user selected Docker on D:; partial download remains ignored under `.dev/tools` and is not used.
 
 ## Release gates still outstanding
 

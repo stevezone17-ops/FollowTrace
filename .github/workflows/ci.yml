@@ -73,8 +73,10 @@ jobs:
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f backend/tests/database/bootstrap.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/202612090001_snapshots.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/202612100001_snapshot_cleanup.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/202612110001_workspaces.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f backend/tests/database/isolation.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f backend/tests/database/cleanup.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f backend/tests/database/workspaces.sql
 
   backend:
     name: Backend Validation
