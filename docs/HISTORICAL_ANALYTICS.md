@@ -33,6 +33,8 @@ After manual sign-in, account B could save its own synthetic snapshot. B saw zer
 
 Deletion retained empty dataset identities. Apply migration 202612100001_snapshot_cleanup.sql to enable owner-scoped empty-identity cleanup and atomic snapshot deletion. This migration is also covered by database CI. Cleanup serializes on the dataset row to avoid deleting a dataset while another snapshot save is using it. Email recovery verification remains pending manual mailbox access.
 
+On December 11, the deployed cleanup RPCs successfully deleted a new synthetic snapshot and account A's empty QA identity. The protected baseline metadata was identical before and after. Both RPCs rejected anonymous requests with 401. Backend HTTPX clients now use Python's system trust context because the default HTTPX CA bundle rejected the host's trusted certificate chain. Certificate and hostname verification remain enabled.
+
 ## Local database integration rig
 
 The optional browser test uses synthetic HS256 test identities against a separate loopback API on port 18082, a PostgREST container on localhost port 18081, and PostgreSQL with no published database port. This rig is test-only and does not modify the application's authentication configuration.

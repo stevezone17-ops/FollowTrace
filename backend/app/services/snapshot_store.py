@@ -2,6 +2,7 @@ import httpx
 
 from app.core.config import get_settings
 from app.core.exceptions import AppError
+from app.core.tls import TLS_CONTEXT
 
 
 class SnapshotStore:
@@ -16,7 +17,7 @@ class SnapshotStore:
                 "Configure the snapshot database publishable key.", "history_unconfigured", 503
             )
         try:
-            async with httpx.AsyncClient(timeout=60) as client:
+            async with httpx.AsyncClient(timeout=60, verify=TLS_CONTEXT) as client:
                 response = await client.request(
                     method,
                     self.settings.supabase_url.rstrip("/") + "/rest/v1/" + path,
