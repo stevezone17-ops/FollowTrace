@@ -2,11 +2,11 @@
 const path = require("node:path");
 const { webpack } = require("next/dist/compiled/webpack/webpack");
 
-module.exports = function build(directory) {
+module.exports = function build(directory, entry = "entry.tsx") {
   const compiler = webpack({
     mode: "development",
     devtool: false,
-    entry: path.join(__dirname, "entry.tsx"),
+    entry: path.join(__dirname, entry),
     output: { path: directory, filename: "workspace.js" },
     resolve: {
       alias: {

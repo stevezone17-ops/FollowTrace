@@ -5,7 +5,7 @@ import { AuthenticatedNavbar } from "@/components/layout/authenticated-navbar";
 import { Footer } from "@/components/layout/footer";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { ExportWorkspace } from "@/features/dashboard/export-workspace";
+import { AccountWorkspace } from "@/features/workspaces/account-workspace";
 import { BackendAuthStatusCard } from "@/features/dashboard/backend-auth-status-card";
 import { DemoDashboard } from "@/features/demo/demo-dashboard";
 import { requireAuthenticatedUser } from "@/lib/supabase/auth-guard";
@@ -73,7 +73,7 @@ async function DashboardContent() {
             </div>
           </div>
 
-          <ExportWorkspace />
+          <AccountWorkspace />
           <BackendAuthStatusCard />
         </div>
 

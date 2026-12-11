@@ -43,7 +43,7 @@ class SnapshotStore:
             )
         return response.json() if response.content else None
 
-    async def snapshots(self, limit=50, offset=0):
+    async def snapshots(self, limit=50, offset=0, workspace=None):
         return await self.request(
             "GET",
             "instagram_snapshots",
@@ -53,6 +53,7 @@ class SnapshotStore:
                 "order": "export_date.asc,id.asc",
                 "limit": limit,
                 "offset": offset,
+                **({"dataset_id": "eq." + str(workspace)} if workspace else {}),
             },
         )
 

@@ -22,8 +22,8 @@ const metrics = {
 type Result = Record<keyof typeof metrics, number> & {
     accounts: Account[];
 };
-export function ExportWorkspace() {
-    const [account, setAccount] = useState("");
+export function ExportWorkspace({ workspace }: { workspace?: { id: string; handle: string } } = {}) {
+    const [account, setAccount] = useState(workspace?.handle ?? "");
     const [exportDate, setExportDate] = useState("");
     const [consent, setConsent] = useState(false);
     const [saved, setSaved] = useState(false);
@@ -65,7 +65,7 @@ export function ExportWorkspace() {
             }))));
             const endpoint = save ? "/api/v1/snapshots" : "/api/v1/exports/process";
             const value = await authenticatedApiRequest<Result>(endpoint, {
-                method: "POST", body, headers: { "Content-Type": zip ? "application/zip" : "application/json", ...(save ? { "X-Instagram-Account": account.trim().toLowerCase(), "X-Export-Date": exportDate } : {}) },
+                method: "POST", body, headers: { "Content-Type": zip ? "application/zip" : "application/json", ...(save ? { "X-Instagram-Account": account.trim().toLowerCase(), "X-Export-Date": exportDate, ...(workspace ? { "X-Instagram-Workspace": workspace.id } : {}) } : {}) },
                 timeoutMs: 60000,
             }, withUploadProgress(setProgress));
             if (save) {
@@ -167,12 +167,12 @@ export function ExportWorkspace() {
         <div className="space-y-3 rounded-lg border border-border p-4">
           <h3 className="font-semibold">Save this export as a snapshot</h3>
           <p className="text-sm text-muted">Confirm the Instagram account and export date. Relationship dates do not identify the export date. Saving retains usernames and relationship dates in your account until deletion.</p>
-          <Input aria-label="Instagram account" placeholder="Instagram account handle" value={account} onChange={e => setAccount(e.target.value)}/>
+          <Input aria-label="Instagram account" placeholder="Instagram account handle" value={account} readOnly={Boolean(workspace)} onChange={e => setAccount(e.target.value)}/>
           <Input aria-label="Export date" type="date" value={exportDate} onChange={e => setExportDate(e.target.value)}/>
           <label className="flex gap-2 text-sm"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)}/>I confirm the account, date and completeness, and want to store this snapshot.</label>
           <Button disabled={busy || saved || !consent || !exportDate || !/^[a-zA-Z0-9._]{1,30}$/.test(account)} onClick={() => void process(true)}>Save snapshot</Button>
           {saved && <p role="status">Snapshot saved.</p>}
         </div>
       </section>}
-    </CardContent></Card><SnapshotHistory revision={revision}/></>;
+    </CardContent></Card><SnapshotHistory revision={revision} workspaceId={workspace?.id}/></>;
 }

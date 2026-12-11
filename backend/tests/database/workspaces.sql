@@ -18,7 +18,7 @@ begin
   perform public.manage_instagram_workspace('synthetic_renamed','Duplicate');
   raise exception 'Duplicate accepted';
  exception when unique_violation then null; end;
- v_snapshot := public.save_instagram_snapshot('synthetic_renamed',date '2026-01-01',
+ v_snapshot := public.save_instagram_workspace_snapshot(v_workspace,date '2026-01-01',
   repeat('a',64),'[{"username":"synthetic_alpha","direction":"follower"}]','[]');
  if not public.delete_instagram_snapshot(v_snapshot) then raise exception 'Snapshot delete failed'; end if;
  if not exists(select from public.instagram_datasets where id=v_workspace) then
@@ -33,6 +33,10 @@ begin
   raise exception 'Foreign workspace readable';
  end if;
  if public.access_instagram_workspace(v_workspace) then raise exception 'Foreign access updated'; end if;
+ begin
+  perform public.save_instagram_workspace_snapshot(v_workspace,date '2026-01-01',repeat('b',64),'[]','[]');
+  raise exception 'Foreign workspace snapshot saved';
+ exception when no_data_found then null; end;
  begin
   perform public.manage_instagram_workspace('stolen','Stolen',v_workspace);
   raise exception 'Foreign workspace updated';

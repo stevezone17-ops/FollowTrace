@@ -1,6 +1,6 @@
 from time import time
 from unittest.mock import AsyncMock
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -141,3 +141,51 @@ def test_anonymous_workspace_requests_are_rejected():
         ):
             response = getattr(client, method)(path, **({"json": body} if body else {}))
             assert response.status_code == 401
+
+
+def test_snapshot_listing_requires_owned_workspace(workspace_api):
+    client, database, workspace = workspace_api
+    database.request.return_value = []
+    response = client.get("/api/v1/snapshots?workspace=" + workspace["id"])
+    assert response.status_code == 404
+    database.snapshots.assert_not_called()
+    database.request.return_value = [workspace]
+    database.snapshots.return_value = []
+    assert client.get("/api/v1/snapshots?workspace=" + workspace["id"]).status_code == 200
+    database.snapshots.assert_awaited_once_with(50, 0, UUID(workspace["id"]))
+
+
+def test_save_uses_stable_workspace_identity(workspace_api):
+    client, database, workspace = workspace_api
+    identifier = str(uuid4())
+    database.request.side_effect = [[workspace], identifier]
+    database.detail.return_value = {
+        "id": identifier,
+        "dataset_id": workspace["id"],
+        "export_date": "2026-01-01",
+        "uploaded_at": "2026-01-02T00:00:00Z",
+        "follower_count": 1,
+        "following_count": 0,
+        "mutual_count": 0,
+        "validation_status": "warnings",
+        "parser_version": "3.1",
+        "warnings": [],
+        "instagram_datasets": {"handle": workspace["handle"]},
+    }
+    response = client.post(
+        "/api/v1/snapshots",
+        headers={
+            "X-Instagram-Workspace": workspace["id"],
+            "X-Instagram-Account": workspace["handle"],
+            "X-Export-Date": "2026-01-01",
+        },
+        json=[
+            {"name": "followers_1.json", "content": '[{"title":"synthetic"}]'},
+            {"name": "following.json", "content": "[]"},
+        ],
+    )
+    assert response.status_code == 200
+    call = database.request.call_args
+    assert call.args[1] == "rpc/save_instagram_workspace_snapshot"
+    assert call.kwargs["body"]["p_workspace"] == workspace["id"]
+    assert "p_handle" not in call.kwargs["body"]

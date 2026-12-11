@@ -33,16 +33,27 @@ async def create(
     database: Store,
     x_instagram_account: Annotated[str, Header(pattern=r"^[a-z0-9._]{1,30}$")],
     x_export_date: Annotated[date, Header()],
+    x_instagram_workspace: Annotated[UUID | None, Header()] = None,
 ):
     if x_export_date > date.today() or x_export_date < date(2010, 1, 1):
         raise AppError("Confirm a valid export date.", "invalid_date", 422)
+    if x_instagram_workspace:
+        from app.api.v1.workspaces import owned_workspace
+
+        await owned_workspace(database, x_instagram_workspace)
     analysis = await process_export(request, response)
     records, fingerprint, warnings = snapshot_records(analysis)
     snapshot_id = await database.request(
         "POST",
-        "rpc/save_instagram_snapshot",
+        "rpc/save_instagram_workspace_snapshot"
+        if x_instagram_workspace
+        else "rpc/save_instagram_snapshot",
         body={
-            "p_handle": x_instagram_account,
+            **(
+                {"p_workspace": str(x_instagram_workspace)}
+                if x_instagram_workspace
+                else {"p_handle": x_instagram_account}
+            ),
             "p_date": x_export_date.isoformat(),
             "p_fingerprint": fingerprint,
             "p_records": records,
@@ -58,9 +69,14 @@ async def listing(
     database: Store,
     limit: int = Query(50, ge=1, le=100),
     offset: int = Query(0, ge=0),
+    workspace: UUID | None = None,
 ):
     response.headers["Cache-Control"] = "no-store"
-    return await database.snapshots(limit, offset)
+    if workspace:
+        from app.api.v1.workspaces import owned_workspace
+
+        await owned_workspace(database, workspace)
+    return await database.snapshots(limit, offset, workspace)
 
 
 @router.get("/compare", response_model=Comparison)

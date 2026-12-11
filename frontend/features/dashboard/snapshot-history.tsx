@@ -35,8 +35,9 @@ type Comparison = {
 };
 const categories = ["new_followers", "lost_followers", "retained_followers", "new_following",
     "no_longer_followed", "newly_mutual", "no_longer_mutual", "new_non_mutual", "resolved_non_mutual", "new_followers_only", "resolved_followers_only"];
-export function SnapshotHistory({ revision }: {
+export function SnapshotHistory({ revision, workspaceId }: {
     revision: number;
+    workspaceId?: string;
 }) {
     const [items, setItems] = useState<Snapshot[]>([]);
     const [offset, setOffset] = useState(0);
@@ -57,7 +58,7 @@ export function SnapshotHistory({ revision }: {
         }[];
     }>();
     const [metric, setMetric] = useState("follower_count");
-    const load = useCallback(() => authenticatedApiRequest<Snapshot[]>(`/api/v1/snapshots?limit=50&offset=${offset}`, { timeoutMs: 60000 }), [offset]);
+    const load = useCallback(() => authenticatedApiRequest<Snapshot[]>(`/api/v1/snapshots?limit=50&offset=${offset}${workspaceId ? `&workspace=${encodeURIComponent(workspaceId)}` : ""}`, { timeoutMs: 60000 }), [offset, workspaceId]);
     useEffect(() => {
         let active = true;
         load().then(data => {
