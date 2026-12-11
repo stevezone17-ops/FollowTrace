@@ -18,6 +18,8 @@ Planning milestone: PHASE5_PLAN.md defines additive workspace design, trust boun
 
 - `0ffd74c`: architecture and verification plan; first successful Phase 5 push. CI run 48715811839 passed all three jobs.
 - Workspace schema milestone: additive migration `202612110001_workspaces.sql`, explicit workspace retention, owner-scoped RPCs and database regressions. This migration is tested locally, not applied to the live Supabase project. Native PostgreSQL download was cancelled when the user selected Docker on D:; partial download remains ignored under `.dev/tools` and is not used.
+- `99cd7da`: workspace schema and SQL isolation; second successful push. CI run 48716778189 passed all three jobs.
+- Workspace API milestone: authenticated list/create/detail/edit/access/delete and delete-all endpoints, forbidden client owner fields, private cache headers, explicit deletion confirmation and recent-password enforcement. Backend suite now passes 34 tests; Ruff passes. HTTP tests mock database transport; SQL tests separately exercise real policies and functions. Live Phase 5 policies remain unverified until deployment.
 
 ## Release gates still outstanding
 
