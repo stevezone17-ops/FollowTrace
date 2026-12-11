@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ExportWorkspace } from "@/features/dashboard/export-workspace";
 import { authenticatedApiRequest } from "@/lib/authenticated-api";
 import { WorkspaceManager, type Workspace } from "./workspace-manager";
+import { ReportPanel } from "./report-panel";
 
 export function AccountWorkspace() {
   const [items, setItems] = useState<Workspace[]>([]);
@@ -15,6 +16,7 @@ export function AccountWorkspace() {
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [showAccounts, setShowAccounts] = useState(false);
+  const [showReports, setShowReports] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     authenticatedApiRequest<Workspace[]>(`/api/v1/workspaces?limit=100&offset=${offset}`, { signal: controller.signal }).then(rows => {
@@ -51,12 +53,13 @@ export function AccountWorkspace() {
           {items.map(row => <option key={row.id} value={row.id}>{row.display_name ? `${row.display_name} · ` : ""}@{row.handle}</option>)}
         </select></div>
       <Button variant="outline" onClick={() => setShowAccounts(value => !value)} aria-expanded={showAccounts}>Manage accounts</Button>
+      <Button variant="outline" disabled={!selected} onClick={() => setShowReports(value => !value)} aria-expanded={showReports}>{showReports ? "Back to analytics" : "Reports"}</Button>
       {hasMore && <Button variant="ghost" onClick={() => setOffset(value => value + 100)}>Load more accounts</Button>}
     </div>
     {error && <div role="alert" className="border border-border p-4 text-sm"><p>{error}</p>
       <p>Workspace management requires the latest database migrations. Existing snapshot history remains available below.</p></div>}
     {(showAccounts || !items.length) && <WorkspaceManager key={`manager:${selectedId}`} selected={selected} onSaved={saved} />}
-    {selected ? <ExportWorkspace key={`export:${selected.id}:${selected.handle}`} workspace={selected} /> : error ? <ExportWorkspace /> :
+    {selected ? showReports ? <ReportPanel key={`reports:${selected.id}`} workspace={selected} /> : <ExportWorkspace key={`export:${selected.id}:${selected.handle}`} workspace={selected} /> : error ? <ExportWorkspace /> :
       <p className="py-8 text-sm text-muted">Create an Instagram account workspace to organize your first export. Each account keeps an independent history.</p>}
   </div>;
 }

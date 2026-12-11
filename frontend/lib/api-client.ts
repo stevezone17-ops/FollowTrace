@@ -24,6 +24,7 @@ export class ApiRequestError extends Error {
 
 export interface ApiFetchOptions extends RequestInit {
   timeoutMs?: number;
+  responseType?: "json" | "blob";
 }
 
 const DEFAULT_TIMEOUT_MS = 4500;
@@ -35,8 +36,11 @@ export async function apiRequest<T>(
   path: string,
   options: ApiFetchOptions = {}
 ): Promise<T> {
-  const { timeoutMs = DEFAULT_TIMEOUT_MS, headers, ...rest } = options;
+  const { timeoutMs = DEFAULT_TIMEOUT_MS, headers, signal, responseType = "json", ...rest } = options;
   const controller = new AbortController();
+  const cancel = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  else signal?.addEventListener("abort", cancel, { once: true });
   const timeoutId = globalThis.setTimeout(() => controller.abort(), timeoutMs);
 
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
@@ -62,18 +66,20 @@ export async function apiRequest<T>(
       );
     }
 
-    return (await response.json()) as T;
+    return (responseType === "blob" ? await response.blob() : await response.json()) as T;
   } catch (error) {
     if (error instanceof ApiRequestError) {
       throw error;
     }
     if (error instanceof DOMException && error.name === "AbortError") {
+      if (signal?.aborted) throw error;
       throw new ApiRequestError("API request timed out", { isTimeout: true });
     }
     throw new ApiRequestError("Unable to reach FollowTrace API", {
       isNetworkError: true,
     });
   } finally {
+    signal?.removeEventListener("abort", cancel);
     globalThis.clearTimeout(timeoutId);
   }
 }

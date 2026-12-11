@@ -41,7 +41,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Test the export workspace in Chromium
-        run: npm run test:e2e -- tests/e2e/exports.spec.ts tests/e2e/history.spec.ts tests/e2e/workspaces.spec.ts
+        run: npm run test:e2e -- tests/e2e/exports.spec.ts tests/e2e/history.spec.ts tests/e2e/workspaces.spec.ts tests/e2e/reports.spec.ts tests/e2e/requests.spec.ts
 
       - name: Build production bundle
         run: npm run build

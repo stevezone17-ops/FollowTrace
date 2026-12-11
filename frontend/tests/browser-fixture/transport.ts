@@ -6,9 +6,11 @@ export function authenticatedApiRequest<T>(
   path: string,
   options: ApiFetchOptions = {},
   transport: (path: string, options: ApiFetchOptions) => Promise<T> = async (path, options) => {
-    const response = await fetch(env.apiBaseUrl + path, options);
+    const { responseType, timeoutMs: _timeout, ...requestOptions } = options;
+    void _timeout;
+    const response = await fetch(env.apiBaseUrl + path, requestOptions);
     if (!response.ok) throw new Error("History request failed.");
-    return response.json();
+    return responseType === "blob" ? response.blob() : response.json();
   }
 ) {
   const token = process.env.FOLLOWTRACE_TEST_TOKEN;
