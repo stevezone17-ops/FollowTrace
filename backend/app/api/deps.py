@@ -7,6 +7,7 @@ from app.core.config import Settings, get_settings
 from app.core.exceptions import AppError
 from app.schemas.auth import AuthenticatedUser
 from app.services.auth import SupabaseAuthService
+from app.services.snapshot_store import SnapshotStore
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -42,3 +43,10 @@ async def get_current_user(
 ) -> AuthenticatedUser:
     """Verify JWT and return the authenticated user claims."""
     return auth_service.verify_token_claims(token)
+
+
+def get_snapshot_store(
+    token: Annotated[str, Depends(get_access_token)],
+    user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+):
+    return SnapshotStore(token, user.user_id)

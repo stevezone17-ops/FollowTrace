@@ -5,10 +5,10 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
 
-from app.api.deps import get_access_token, get_current_user
+from app.api.deps import get_snapshot_store as store
+from app.api.rate_limits import rate_limit
 from app.api.v1.exports import process_export
 from app.core.exceptions import AppError
-from app.schemas.auth import AuthenticatedUser
 from app.schemas.history import Comparison, Snapshot, SnapshotDetail
 from app.services.history import compare, snapshot_records
 from app.services.snapshot_store import SnapshotStore
@@ -16,17 +16,10 @@ from app.services.snapshot_store import SnapshotStore
 router = APIRouter(prefix="/snapshots", tags=["Snapshot history"])
 
 
-def store(
-    token: Annotated[str, Depends(get_access_token)],
-    user: Annotated[AuthenticatedUser, Depends(get_current_user)],
-):
-    return SnapshotStore(token, user.user_id)
-
-
 Store = Annotated[SnapshotStore, Depends(store)]
 
 
-@router.post("", response_model=Snapshot)
+@router.post("", response_model=Snapshot, dependencies=[Depends(rate_limit("exports"))])
 async def create(
     request: Request,
     response: Response,
@@ -63,7 +56,7 @@ async def create(
     return await database.detail(snapshot_id)
 
 
-@router.get("", response_model=list[Snapshot])
+@router.get("", response_model=list[Snapshot], dependencies=[Depends(rate_limit("history"))])
 async def listing(
     response: Response,
     database: Store,
@@ -79,7 +72,7 @@ async def listing(
     return await database.snapshots(limit, offset, workspace)
 
 
-@router.get("/compare", response_model=Comparison)
+@router.get("/compare", response_model=Comparison, dependencies=[Depends(rate_limit("history"))])
 async def comparison(
     response: Response,
     database: Store,
@@ -109,7 +102,7 @@ async def comparison(
     }
 
 
-@router.get("/growth")
+@router.get("/growth", dependencies=[Depends(rate_limit("history"))])
 async def growth(
     response: Response, database: Store, account: str = Query(pattern=r"^[a-z0-9._]{1,30}$")
 ):
@@ -150,7 +143,9 @@ async def growth(
     return points
 
 
-@router.get("/{snapshot_id}", response_model=SnapshotDetail)
+@router.get(
+    "/{snapshot_id}", response_model=SnapshotDetail, dependencies=[Depends(rate_limit("history"))]
+)
 async def detail(
     snapshot_id: UUID,
     response: Response,
@@ -183,7 +178,7 @@ async def detail(
     return {"snapshot": item, "records": records}
 
 
-@router.delete("/{snapshot_id}")
+@router.delete("/{snapshot_id}", dependencies=[Depends(rate_limit("destructive"))])
 async def delete(snapshot_id: UUID, database: Store):
     await database.detail(snapshot_id)
     deleted = await database.request(

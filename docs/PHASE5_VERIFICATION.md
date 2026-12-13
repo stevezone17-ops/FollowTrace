@@ -34,6 +34,9 @@ Dashboard milestone: responsive sidebar/mobile navigation, dedicated observed-da
 
 The privacy browser test passed cancellation, missing/wrong confirmation, failed reauthentication, password clearing, and separately scoped workspace/all-data requests. This test uses an isolated synthetic auth adapter; it does not verify live password reauthentication or perform real deletion. Workspace, report and Phase 4 history browser regressions also passed on resumption. Backend suite: 53 passed; Ruff passed. Live Phase 5 migrations/RLS and real-baseline verification remain pending; no live database changes were made.
 
+- `80934bc`: dashboard and privacy controls; seventh successful push. CI run 49082268399 passed all three jobs.
+- Security milestone: shared PostgreSQL request budgets, fail-closed API enforcement, strict production settings, private response/error headers, restricted log content and compatible frontend security headers. Backend tests: 56 passed; Ruff passed. SQL tests passed rollover, bucket/owner isolation, anonymous denial and reset prevention. Twelve concurrent database connections produced exactly five allowed and seven rejected report requests. This is local disposable-database evidence; the live rate-limit migration remains unapplied.
+
 ## Release gates still outstanding
 
 Workspace implementation and migration tests; scoped analytics and reports; dashboard redesign; privacy workflows; distributed rate limiting; measured benchmarks; dependency audits; responsive/accessibility tests; deployed two-account RLS; production hosting/callback/email configuration and public browser verification. No production readiness or deployment is claimed.

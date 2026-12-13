@@ -5,12 +5,17 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Response
 
 from app.api.deps import get_current_user
+from app.api.rate_limits import rate_limit
 from app.api.v1.snapshots import Store
 from app.core.exceptions import AppError
 from app.schemas.auth import AuthenticatedUser
 from app.schemas.workspaces import DeletionConfirmation, Workspace, WorkspaceInput
 
-router = APIRouter(prefix="/workspaces", tags=["Instagram workspaces"])
+router = APIRouter(
+    prefix="/workspaces",
+    tags=["Instagram workspaces"],
+    dependencies=[Depends(rate_limit("workspace"))],
+)
 FIELDS = "id,handle,display_name,created_at,last_accessed_at,explicit_workspace"
 
 
@@ -127,7 +132,7 @@ async def access(workspace_id: UUID, response: Response, database: Store):
 
 @router.post(
     "/{workspace_id}/delete",
-    dependencies=[Depends(recent_password)],
+    dependencies=[Depends(recent_password), Depends(rate_limit("destructive"))],
 )
 async def delete(workspace_id: UUID, payload: DeletionConfirmation, database: Store):
     workspace = await owned_workspace(database, workspace_id)
@@ -148,7 +153,7 @@ async def delete(workspace_id: UUID, payload: DeletionConfirmation, database: St
 
 @router.post(
     "/delete-all/confirm",
-    dependencies=[Depends(recent_password)],
+    dependencies=[Depends(recent_password), Depends(rate_limit("destructive"))],
 )
 async def delete_all(payload: DeletionConfirmation, database: Store):
     if payload.confirmation != "DELETE ALL ANALYTICS":

@@ -6,7 +6,7 @@ from zipfile import ZipFile
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, get_snapshot_store
 from app.core.exceptions import AppError
 from app.main import app
 from app.services.instagram import analyze, decode
@@ -60,6 +60,7 @@ def test_authenticated_endpoint(monkeypatch):
     path = "/api/v1/exports/process"
     assert client.post(path).status_code == 401
     monkeypatch.setitem(app.dependency_overrides, get_current_user, lambda: object())
+    monkeypatch.setitem(app.dependency_overrides, get_snapshot_store, lambda: object())
     docs = [{"name": p.name, "content": p.read_text()} for p in FIXTURES.glob("*.json")]
     assert client.post(path, json=docs).json()["mutual"] == 1
     assert (

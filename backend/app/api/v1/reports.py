@@ -2,10 +2,11 @@ from datetime import date
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Query, Response
+from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
+from app.api.rate_limits import rate_limit
 from app.api.v1.snapshots import Store
 from app.api.v1.workspaces import owned_workspace
 from app.core.exceptions import AppError
@@ -39,7 +40,10 @@ async def scoped_snapshot(database, workspace_id, snapshot_id):
     return snapshot
 
 
-@router.get("/{workspace_id}/snapshots/{snapshot_id}/relationships")
+@router.get(
+    "/{workspace_id}/snapshots/{snapshot_id}/relationships",
+    dependencies=[Depends(rate_limit("history"))],
+)
 async def relationships(
     workspace_id: UUID,
     snapshot_id: UUID,
@@ -89,7 +93,7 @@ async def summary_rows(database, workspace_id):
             raise AppError("Select a smaller report interval.", "report_limit", 422)
 
 
-@router.post("/{workspace_id}/reports")
+@router.post("/{workspace_id}/reports", dependencies=[Depends(rate_limit("reports"))])
 async def report(workspace_id: UUID, payload: ReportInput, database: Store):
     workspace = await owned_workspace(database, workspace_id)
     if payload.since is not None and payload.until is not None and payload.since > payload.until:

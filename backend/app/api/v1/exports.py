@@ -4,12 +4,17 @@ from fastapi import APIRouter, Depends, Request, Response
 from starlette.concurrency import run_in_threadpool
 
 from app.api.deps import get_current_user
+from app.api.rate_limits import rate_limit
 from app.core.config import get_settings
 from app.core.exceptions import AppError
 from app.services.instagram import analyze, decode, reject
 from app.services.instagram_archive import archive_files
 
-router = APIRouter(prefix="/exports", tags=["Exports"], dependencies=[Depends(get_current_user)])
+router = APIRouter(
+    prefix="/exports",
+    tags=["Exports"],
+    dependencies=[Depends(get_current_user), Depends(rate_limit("exports"))],
+)
 processing_slots = BoundedSemaphore(2)
 
 
