@@ -21,3 +21,9 @@ Unexpected API logs retain exception type only, not exception text that may cont
 ## Outstanding deployment verification
 
 Local tests do not prove deployed policies, CORS, mail delivery or infrastructure settings. Before release: apply all versioned migrations; execute live two-account workspace/report/RLS tests; verify sign-in, refresh, confirmation/recovery and recent-password deletion with controlled accounts; audit dependencies; inspect production response headers and provider request limits; verify public HTTPS workflows. Never use the real Instagram baseline for destructive tests. No independent compliance certification is claimed.
+
+## Dependency review — December 13, 2026
+
+The installed Python-package audit identified pytest 8.4.2 as affected by [PYSEC-2026-1845](https://osv.dev/vulnerability/PYSEC-2026-1845), relevant to the Linux CI environment. The previous <9 requirement excluded the patched version. The requirement now permits >=9.0.3,<10; local pytest 9.2.0 passed all 59 current backend tests. Re-auditing all 39 installed packages found no known vulnerabilities. The frontend npm audit found zero advisories across its installed dependency graph. These are known-advisory checks, not proof that dependencies contain no vulnerabilities.
+
+The audit tool runs in an ignored separate virtual environment, leaving application dependencies unchanged except for the reviewed pytest upgrade. Windows system-root certificates were exported to an ignored CA bundle for the audit tool's verified HTTPS requests. No certificate verification was disabled. Python requirements remain version ranges; fully hashed cross-platform dependency locking is not yet implemented and remains a reproducibility limitation.
