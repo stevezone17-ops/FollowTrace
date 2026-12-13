@@ -60,12 +60,43 @@ async def relationships(
     if since is not None and until is not None and since > until:
         raise AppError("Timestamp range is reversed.", "invalid_range", 422)
     snapshot = await scoped_snapshot(database, workspace_id, snapshot_id)
-    records = await database.records(snapshot_id)
-    rows = await run_in_threadpool(
-        relationship_rows, records, category, search, order, since, until
+    page = await database.request(
+        "POST",
+        "rpc/instagram_relationship_page",
+        body={
+            "p_snapshot": str(snapshot_id),
+            "p_category": category,
+            "p_search": search,
+            "p_order": order,
+            "p_since": since,
+            "p_until": until,
+            "p_limit": limit,
+            "p_offset": offset,
+        },
     )
     response.headers["Cache-Control"] = "no-store"
-    return {"snapshot": snapshot, "total": len(rows), "records": rows[offset : offset + limit]}
+    return {"snapshot": snapshot, **page}
+
+
+@router.get("/{workspace_id}/growth", dependencies=[Depends(rate_limit("history"))])
+async def growth_page(
+    workspace_id: UUID,
+    response: Response,
+    database: Store,
+    limit: Annotated[int, Query(ge=1, le=100)] = 30,
+    offset: Annotated[int, Query(ge=0)] = 0,
+):
+    await owned_workspace(database, workspace_id)
+    response.headers["Cache-Control"] = "no-store"
+    return await database.request(
+        "POST",
+        "rpc/instagram_growth_page",
+        body={
+            "p_workspace": str(workspace_id),
+            "p_limit": limit,
+            "p_offset": offset,
+        },
+    )
 
 
 class ReportInput(BaseModel):

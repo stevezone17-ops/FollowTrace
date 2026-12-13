@@ -36,6 +36,8 @@ The privacy browser test passed cancellation, missing/wrong confirmation, failed
 
 - `80934bc`: dashboard and privacy controls; seventh successful push. CI run 49082268399 passed all three jobs.
 - Security milestone: shared PostgreSQL request budgets, fail-closed API enforcement, strict production settings, private response/error headers, restricted log content and compatible frontend security headers. Backend tests: 56 passed; Ruff passed. SQL tests passed rollover, bucket/owner isolation, anonymous denial and reset prevention. Twelve concurrent database connections produced exactly five allowed and seven rejected report requests. This is local disposable-database evidence; the live rate-limit migration remains unapplied.
+- `f2b658f`: production security boundaries; eighth successful push. CI run 49082752496 passed all three jobs. Frontend unit suite has seven passing tests, including cross-origin sign-out rejection.
+- Performance milestone: RLS-enforced relationship filtering/pagination in SQL, bounded workspace growth pages with predecessor context, and lazy chart loading. SQL tests passed known-set results, timestamp filtering, 101-snapshot growth, zero baselines and foreign/anonymous denial. Backend tests: 57 passed; Ruff passed. Styled Chromium dashboard and Phase 4 history regressions passed; the updated browser test also verified page-two growth values. Production build passed. Synthetic 1k/10k/100k report/transfer measurements are recorded with limitations in PERFORMANCE.md. Upload limits were not increased.
 
 ## Release gates still outstanding
 

@@ -18,6 +18,10 @@ test("styled dashboard navigation, relationships and privacy work across viewpor
     await page.route("**/api/v1/workspaces**", route => {
       const url = new URL(route.request().url());
       if (url.pathname.endsWith("/overview")) return route.fulfill({ json: snapshot });
+      if (url.pathname.endsWith("/growth")) {
+        const offset = Number(url.searchParams.get("offset"));
+        return route.fulfill({ json: { total: 101, points: [{ ...snapshot, id: `growth-${offset}`, net_growth: offset ? 2 : null, new_followers: offset ? 3 : null, lost_followers: offset ? 1 : null }] } });
+      }
       if (url.pathname.endsWith("/relationships")) {
         const category = url.searchParams.get("category")!;
         const search = url.searchParams.get("search")!;
@@ -58,6 +62,12 @@ test("styled dashboard navigation, relationships and privacy work across viewpor
       await page.keyboard.press("Escape");
       await expect(page.getByRole("alertdialog")).not.toBeVisible();
     }
+    await navigate("Overview");
+    await navigate("Growth Analytics");
+    await page.getByRole("button", { name: "Next growth page", exact: true }).click();
+    await expect(page.getByText("101 saved snapshots · Page 2")).toBeVisible();
+    await page.getByText("Accessible chart data", { exact: true }).click();
+    await expect(page.getByRole("cell", { name: "2", exact: true })).toBeVisible();
     await navigate("Overview");
     await page.getByRole("button", { name: "Collapse sidebar", exact: true }).click();
     await expect(page.getByRole("button", { name: "Expand sidebar", exact: true })).toBeVisible();

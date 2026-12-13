@@ -76,10 +76,12 @@ jobs:
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/202612110001_workspaces.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/202612110002_workspace_snapshots.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/202612130001_rate_limits.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/202612130002_analytics_queries.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f backend/tests/database/isolation.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f backend/tests/database/cleanup.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f backend/tests/database/workspaces.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f backend/tests/database/rate_limits.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f backend/tests/database/analytics.sql
           PGHOST=localhost python backend/tests/database/rate_concurrency.py --allow-disposable-reset
 
   backend:

@@ -16,7 +16,7 @@ module.exports = function build(directory, entry = "entry.tsx", options = {}) {
       },
       extensions: [".tsx", ".ts", ".js"],
     },
-    module: { rules: [{ test: /\.tsx?$/, loader: path.join(__dirname, "loader.cjs") }] },
+    module: { parser: { javascript: { dynamicImportMode: "eager" } }, rules: [{ test: /\.tsx?$/, loader: path.join(__dirname, "loader.cjs") }] },
     plugins: [new webpack.DefinePlugin({
       "process.env.NEXT_PUBLIC_API_BASE_URL": JSON.stringify(process.env.FOLLOWTRACE_TEST_API || "http://localhost:8000"),
       "process.env.FOLLOWTRACE_TEST_TOKEN": JSON.stringify(process.env.FOLLOWTRACE_TEST_TOKEN || ""),

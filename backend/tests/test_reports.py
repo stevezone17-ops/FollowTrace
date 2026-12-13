@@ -124,12 +124,14 @@ def test_private_report_headers_metadata_and_matching_filters(reports_api):
     assert payload["metadata"]["record_count"] == 1
     assert payload["metadata"]["warnings"] == snapshot["warnings"]
     assert payload["records"][0]["username"] == "beta"
+    database.request.side_effect = [[workspace], {"records": payload["records"], "total": 1}]
     preview = client.get(
         f"/api/v1/workspaces/{workspace['id']}/snapshots/{snapshot['id']}"
         "/relationships?category=followers&search=beta"
     ).json()
     assert preview["records"] == payload["records"]
-    assert database.request.call_args.args[2]["owner_id"] == "eq." + database.owner
+    assert database.request.call_args.kwargs["body"]["p_search"] == "beta"
+    assert "owner_id" not in database.request.call_args.kwargs["body"]
 
 
 def test_report_foreign_workspace_and_snapshot_denied(reports_api):
@@ -158,12 +160,34 @@ def test_report_invalid_requests_and_relationship_pagination(reports_api):
         {"snapshot_id": snapshot["id"], "search": "*evil,(a)"},
     ):
         assert client.post(path, json=payload).status_code == 422
+    database.request.side_effect = [[workspace], {"total": 2, "records": [{"username": "alpha"}]}]
     response = client.get(
         f"/api/v1/workspaces/{workspace['id']}/snapshots/{snapshot['id']}"
         "/relationships?category=followers&order=desc&limit=1&offset=1"
     )
     assert response.status_code == 200
     assert response.json()["total"] == 2 and response.json()["records"][0]["username"] == "alpha"
+    database.records.assert_not_called()
+    assert database.request.call_args.kwargs["body"]["p_offset"] == 1
+
+
+def test_growth_pages_are_bounded_and_owner_scoped(reports_api):
+    client, database, workspace, _ = reports_api
+    database.request.side_effect = [
+        [workspace],
+        {"total": 101, "points": [], "offset": 90, "limit": 30},
+    ]
+    response = client.get(f"/api/v1/workspaces/{workspace['id']}/growth?offset=90&limit=30")
+    assert response.status_code == 200 and response.json()["total"] == 101
+    assert database.request.call_args.kwargs["body"] == {
+        "p_workspace": workspace["id"],
+        "p_offset": 90,
+        "p_limit": 30,
+    }
+    database.records.assert_not_called()
+    assert client.get(f"/api/v1/workspaces/{workspace['id']}/growth?limit=101").status_code == 422
+    database.request.side_effect = [[]]
+    assert client.get(f"/api/v1/workspaces/{workspace['id']}/growth").status_code == 404
 
 
 def test_comparison_and_growth_report_accuracy(reports_api):

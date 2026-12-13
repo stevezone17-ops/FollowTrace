@@ -11,6 +11,7 @@ import { OverviewPanel } from "./overview-panel";
 import { RelationshipPanel } from "./relationship-panel";
 import { SnapshotHistory } from "@/features/dashboard/snapshot-history";
 import { PrivacyPanel } from "./privacy-panel";
+import { GrowthPanel } from "./growth-panel";
 
 export function AccountWorkspace({ initialView = "overview" }: { initialView?: WorkspaceView } = {}) {
   const [items, setItems] = useState<Workspace[]>([]);
@@ -77,7 +78,8 @@ export function AccountWorkspace({ initialView = "overview" }: { initialView?: W
       {view === "overview" && <OverviewPanel workspace={selected} />}
       {view === "upload" && <ExportWorkspace workspace={selected} />}
       {(view === "followers" || view === "following") && <RelationshipPanel workspace={selected} initialCategory={view} />}
-      {(view === "history" || view === "changes" || view === "growth") && <SnapshotHistory revision={0} workspaceId={selected.id} mode={view} />}
+      {(view === "history" || view === "changes") && <SnapshotHistory revision={0} workspaceId={selected.id} mode={view} />}
+      {view === "growth" && <GrowthPanel workspace={selected} />}
       {view === "reports" && <ReportPanel workspace={selected} />}
       {view === "privacy" && <PrivacyPanel workspace={selected} onDeleted={deleted} />}
     </div> : error ? <ExportWorkspace /> :

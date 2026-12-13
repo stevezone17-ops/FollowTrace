@@ -1,10 +1,10 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { authenticatedApiRequest } from "@/lib/authenticated-api";
+const Chart = lazy(() => import("./saved-growth-chart"));
 type Snapshot = {
     new_followers?: number | null;
     lost_followers?: number | null;
@@ -152,10 +152,7 @@ export function SnapshotHistory({ revision, workspaceId, mode = "all" }: {
         <select aria-label="Growth metric" value={metric} onChange={e => setMetric(e.target.value)} className="bg-surface p-2">
           {["follower_count", "following_count", "mutual_count", "reciprocity", "net_growth", "new_followers", "lost_followers"].map(m => <option key={m} value={m}>{m.replaceAll("_", " ")}</option>)}
         </select>
-        <div className="h-64 w-full"><ResponsiveContainer width="100%" height="100%"><LineChart data={chart} accessibilityLayer>
-          <CartesianGrid strokeDasharray="3 3"/><XAxis dataKey="export_date"/><YAxis /><Tooltip />
-          <Line type="linear" dataKey={metric} stroke="currentColor" connectNulls={false}/>
-        </LineChart></ResponsiveContainer></div>
+        <div className="h-64 w-full"><Suspense fallback={<p role="status">Loading chart…</p>}><Chart points={chart} metric={metric} /></Suspense></div>
         <details><summary>Chart data</summary>{chart.map(p => <p key={p.id}>{p.export_date} · {p.follower_count} followers · {p.following_count} following · {p.mutual_count} mutual · {p.reciprocity.toFixed(2)}% reciprocity</p>)}</details>
       </section>}
       {items.length > 1 && (mode === "all" || mode === "changes") && <section aria-label="Historical comparison" className="space-y-3">
