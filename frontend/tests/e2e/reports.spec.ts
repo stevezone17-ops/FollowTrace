@@ -19,7 +19,7 @@ test("private CSV and JSON downloads preserve selected snapshot and filters", as
     await page.route("**/api/v1/workspaces/*/reports", route => {
       const payload = route.request().postDataJSON(); requests.push(payload);
       if (fail) return route.fulfill({ status: 503 });
-      return route.fulfill({ contentType: payload.format === "csv" ? "text/csv" : "application/json", body: payload.format === "csv" ? 'record_type,username\r\ndata,synthetic_alpha\r\n' : JSON.stringify({ metadata: { record_count: 1 }, records: [{ username: "synthetic_alpha" }] }) });
+      return route.fulfill({ contentType: payload.format === "csv" ? "text/csv" : "application/json", headers: payload.category === "growth" ? { "Content-Disposition": 'attachment; filename="followtrace_growth_2026-01-01_2026-02-01.csv"' } : {}, body: payload.format === "csv" ? 'record_type,username\r\ndata,synthetic_alpha\r\n' : JSON.stringify({ metadata: { record_count: 1 }, records: [{ username: "synthetic_alpha" }] }) });
     });
     await page.goto("http://localhost:8000/component");
     await page.addScriptTag({ path: path.join(directory, "workspace.js") });
@@ -44,6 +44,12 @@ test("private CSV and JSON downloads preserve selected snapshot and filters", as
     expect(JSON.parse(await readFile((await json.path())!, "utf8")).metadata.record_count).toBe(1);
     expect(requests[1]).not.toHaveProperty("snapshot_id");
     expect(requests[1]).toMatchObject({ earlier_id: "old", later_id: "new" });
+    await page.getByLabel("Report category").selectOption("growth");
+    await page.getByLabel("Report format").selectOption("csv");
+    const summaryDownload = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download report", exact: true }).click();
+    expect((await summaryDownload).suggestedFilename()).toBe("followtrace_growth_2026-01-01_2026-02-01.csv");
+    expect(requests[2]).not.toHaveProperty("snapshot_id");
     fail = true;
     await page.getByRole("button", { name: "Download report", exact: true }).click();
     await expect(page.getByRole("alert")).toBeVisible();

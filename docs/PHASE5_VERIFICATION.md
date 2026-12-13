@@ -41,6 +41,8 @@ The privacy browser test passed cancellation, missing/wrong confirmation, failed
 - `8afb576`: bounded analytics queries and chart loading; ninth successful push. CI run 49083289791 passed all three jobs.
 - `aa27d0d`: patched pytest requirement; tenth successful push. CI run 49083970884 passed all three jobs. Installed pytest 9.2.0 passed 59 current local tests; a fresh installed-package audit found zero known vulnerabilities in 39 packages. npm audit found zero advisories.
 - Production-server verification exposed a sign-out Origin mismatch with Next.js's internal hostname. The destination-Host fix passed an actual Next.js production-build browser test: guest redirects, security headers, foreign/missing Origin rejection and same-origin 303 sign-out redirect. This regression is now included in CI; it uses an anonymous isolated browser and does not establish live signed-in production authentication.
+- `287d4eb`: destination-Host sign-out fix; eleventh successful push. CI run 49084175804 passed all three jobs.
+- Report completion: combined primary relationship changes, bounded per-worker report concurrency, mixed BOM/whitespace formula guards and authoritative server download filenames. Backend suite: 61 passed; Ruff passed. Chromium report and actual request-transport regressions passed, including summary interval filenames and unsafe filename rejection. The two-user database-backed browser run passed both the Phase 4 persistence workflow and the new workspace/report/growth/isolation workflow with actual JWT verification and PostgREST/RLS. Test records were synthetic and the created workspace was deleted afterward; no live Supabase records were touched.
 
 ## Release gates still outstanding
 

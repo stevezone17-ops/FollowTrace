@@ -11,6 +11,8 @@ test("production API transport honors caller cancellation, timeouts and blob res
     await build(directory, "requests.tsx");
     await page.route("http://localhost:8000/component", route => route.fulfill({ contentType: "text/html", body: '<div id="root"></div>' }));
     await page.route("**/transport-blob", route => route.fulfill({ contentType: "text/csv", body: "synthetic_blob" }));
+    let filename = "followtrace_growth_2026-01-01_2026-02-01.csv";
+    await page.route("**/transport-download", route => route.fulfill({ contentType: "text/csv", headers: { "Content-Disposition": `attachment; filename="${filename}"` }, body: "synthetic_download" }));
     const pending: (() => void)[] = [];
     await page.route(/\/transport-(abort|timeout)$/, async route => {
       await new Promise<void>(resolve => pending.push(resolve));
@@ -20,6 +22,11 @@ test("production API transport honors caller cancellation, timeouts and blob res
     await page.addScriptTag({ path: path.join(directory, "workspace.js") });
     await page.getByRole("button", { name: "Read blob" }).click();
     await expect(page.getByLabel("Request result")).toHaveText("synthetic_blob");
+    await page.getByRole("button", { name: "Read download" }).click();
+    await expect(page.getByLabel("Request result")).toHaveText(filename + "|synthetic_download");
+    filename = "unsafe.html";
+    await page.getByRole("button", { name: "Read download" }).click();
+    await expect(page.getByLabel("Request result")).toHaveText("null|synthetic_download");
     await page.getByRole("button", { name: "Start cancellable request" }).click();
     await expect.poll(() => pending.length).toBe(1);
     await page.getByRole("button", { name: "Cancel request" }).click();

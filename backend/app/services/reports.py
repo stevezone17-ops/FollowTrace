@@ -1,6 +1,7 @@
 import csv
 import io
 import json
+import re
 from datetime import UTC, datetime
 
 from app.core.exceptions import AppError
@@ -62,7 +63,7 @@ def csv_cell(value):
     if isinstance(value, (list, dict)):
         value = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
     if isinstance(value, str):
-        meaningful = value.lstrip().lstrip("\ufeff").lstrip()
+        meaningful = re.sub(r"^[\s\ufeff]+", "", value)
         if meaningful.startswith(("=", "+", "-", "@")) or value.startswith(("\t", "\r", "\n")):
             return "'" + value
     return value

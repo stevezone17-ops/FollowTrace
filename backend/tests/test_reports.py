@@ -61,6 +61,7 @@ def test_csv_formula_injection(value):
 
 
 def test_empty_unicode_and_large_reports():
+    assert csv_cell("\ufeff \ufeff=1") == "'\ufeff \ufeff=1"
     content, media = serialize_report({"account_handle": "synthetic"}, [], "csv")
     parsed = list(csv.DictReader(io.StringIO(content.decode("utf-8-sig"))))
     assert media == "text/csv; charset=utf-8"
@@ -224,3 +225,44 @@ def test_comparison_and_growth_report_accuracy(reports_api):
 def test_anonymous_reports_rejected():
     with TestClient(app) as client:
         assert client.post(f"/api/v1/workspaces/{uuid4()}/reports", json={}).status_code == 401
+
+
+def test_combined_change_report_counts_primary_transitions(reports_api):
+    client, database, workspace, old = reports_api
+    new = {**old, "id": str(uuid4()), "export_date": "2026-02-01"}
+    database.detail.side_effect = [old, new]
+    database.records.side_effect = [synthetic_records(), synthetic_records()[1:]]
+    response = client.post(
+        f"/api/v1/workspaces/{workspace['id']}/reports",
+        json={
+            "category": "relationship_changes",
+            "format": "json",
+            "earlier_id": old["id"],
+            "later_id": new["id"],
+        },
+    )
+    assert response.status_code == 200
+    report = response.json()
+    assert report["metadata"]["record_count"] == 1
+    assert report["records"] == [{"username": "alpha", "change": "lost_followers"}]
+    assert report["metadata"]["change_counts"]["lost_followers"] == 1
+
+
+def test_report_capacity_rejects_before_loading_records(reports_api):
+    from app.api.v1.reports import report_slots
+
+    client, database, workspace, snapshot = reports_api
+    assert report_slots.acquire(blocking=False)
+    assert report_slots.acquire(blocking=False)
+    try:
+        response = client.post(
+            f"/api/v1/workspaces/{workspace['id']}/reports",
+            json={
+                "snapshot_id": snapshot["id"],
+            },
+        )
+        assert response.status_code == 429 and response.headers["retry-after"] == "1"
+        database.records.assert_not_called()
+    finally:
+        report_slots.release()
+        report_slots.release()

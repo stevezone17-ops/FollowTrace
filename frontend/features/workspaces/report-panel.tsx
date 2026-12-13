@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { authenticatedApiRequest } from "@/lib/authenticated-api";
+import type { ApiDownload } from "@/lib/api-client";
 import { useWorkspaceSnapshots } from "./use-workspace-snapshots";
 import type { Workspace } from "./workspace-manager";
 
@@ -14,7 +15,7 @@ const categories = [
   ["retained_followers", "Retained followers"], ["new_following", "New following"],
   ["no_longer_followed", "No longer followed"], ["newly_mutual", "Newly mutual"],
   ["no_longer_mutual", "No longer mutual"], ["snapshot_summaries", "Snapshot summaries"],
-  ["growth", "Growth analytics"],
+  ["growth", "Growth analytics"], ["relationship_changes", "All relationship changes"],
 ];
 const snapshots = new Set(categories.slice(0, 5).map(([key]) => key));
 const summary = new Set(["snapshot_summaries", "growth"]);
@@ -44,14 +45,14 @@ export function ReportPanel({ workspace }: { workspace: Workspace }) {
         ...(snapshots.has(category) ? { snapshot_id: snapshotId, since: since ? Number(since) : null, until: until ? Number(until) : null } : {}),
         ...(comparison ? { earlier_id: earlierId, later_id: laterId } : {}),
       };
-      const blob = await authenticatedApiRequest<Blob>(`/api/v1/workspaces/${workspace.id}/reports`, {
+      const download = await authenticatedApiRequest<ApiDownload>(`/api/v1/workspaces/${workspace.id}/reports`, {
         method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" },
-        responseType: "blob", timeoutMs: 120000,
+        responseType: "download", timeoutMs: 120000,
       });
-      const objectUrl = URL.createObjectURL(blob);
+      const objectUrl = URL.createObjectURL(download.blob);
       const anchor = document.createElement("a");
-      const dates = (comparison ? [earlierId, laterId] : [snapshotId]).map(id => history.items.find(item => item.id === id)?.export_date).filter(Boolean);
-      anchor.href = objectUrl; anchor.download = `followtrace_${category}${dates.length ? "_" + dates.join("_") : ""}.${format}`;
+      const dates = (summary.has(category) ? [] : comparison ? [earlierId, laterId] : [snapshotId]).map(id => history.items.find(item => item.id === id)?.export_date).filter(Boolean);
+      anchor.href = objectUrl; anchor.download = download.filename ?? `followtrace_${category}${dates.length ? "_" + dates.join("_") : ""}.${format}`;
       anchor.click(); setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
       setMessage("Report downloaded. Keep downloaded files private; deleting server data does not remove local downloads.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Report could not be generated."); }

@@ -24,8 +24,10 @@ export class ApiRequestError extends Error {
 
 export interface ApiFetchOptions extends RequestInit {
   timeoutMs?: number;
-  responseType?: "json" | "blob";
+  responseType?: "json" | "blob" | "download";
 }
+
+export type ApiDownload = { blob: Blob; filename: string | null };
 
 const DEFAULT_TIMEOUT_MS = 4500;
 
@@ -66,6 +68,11 @@ export async function apiRequest<T>(
       );
     }
 
+    if (responseType === "download") {
+      const candidate = response.headers.get("Content-Disposition")?.match(/filename="([^"]+)"/)?.[1];
+      const filename = candidate && /^followtrace_[a-z0-9_.-]+\.(csv|json)$/.test(candidate) ? candidate : null;
+      return { blob: await response.blob(), filename } as T;
+    }
     return (responseType === "blob" ? await response.blob() : await response.json()) as T;
   } catch (error) {
     if (error instanceof ApiRequestError) {

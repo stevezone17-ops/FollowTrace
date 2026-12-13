@@ -10,6 +10,10 @@ export function authenticatedApiRequest<T>(
     void _timeout;
     const response = await fetch(env.apiBaseUrl + path, requestOptions);
     if (!response.ok) throw new Error("History request failed.");
+    if (responseType === "download") {
+      const candidate = response.headers.get("Content-Disposition")?.match(/filename="([^"]+)"/)?.[1];
+      return { blob: await response.blob(), filename: candidate && /^followtrace_[a-z0-9_.-]+\.(csv|json)$/.test(candidate) ? candidate : null };
+    }
     return responseType === "blob" ? response.blob() : response.json();
   }
 ) {

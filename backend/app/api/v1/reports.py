@@ -1,4 +1,5 @@
 from datetime import date
+from threading import BoundedSemaphore
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -30,6 +31,21 @@ CHANGES = (
     "new_followers_only",
     "resolved_followers_only",
 )
+report_slots = BoundedSemaphore(2)
+
+
+def report_capacity():
+    if not report_slots.acquire(blocking=False):
+        raise AppError(
+            "Report generation is busy. Try again shortly.",
+            "report_busy",
+            429,
+            headers={"Retry-After": "1"},
+        )
+    try:
+        yield
+    finally:
+        report_slots.release()
 
 
 async def scoped_snapshot(database, workspace_id, snapshot_id):
@@ -124,7 +140,10 @@ async def summary_rows(database, workspace_id):
             raise AppError("Select a smaller report interval.", "report_limit", 422)
 
 
-@router.post("/{workspace_id}/reports", dependencies=[Depends(rate_limit("reports"))])
+@router.post(
+    "/{workspace_id}/reports",
+    dependencies=[Depends(rate_limit("reports")), Depends(report_capacity)],
+)
 async def report(workspace_id: UUID, payload: ReportInput, database: Store):
     workspace = await owned_workspace(database, workspace_id)
     if payload.since is not None and payload.until is not None and payload.since > payload.until:
@@ -191,7 +210,7 @@ async def report(workspace_id: UUID, payload: ReportInput, database: Store):
             metadata.update(
                 from_date=snapshots[0]["export_date"], to_date=snapshots[-1]["export_date"]
             )
-    elif payload.category in CHANGES:
+    elif payload.category in CHANGES or payload.category == "relationship_changes":
         if payload.snapshot_id:
             raise AppError(
                 "Comparison reports require earlier and later selections.", "invalid_filters", 422
@@ -205,17 +224,27 @@ async def report(workspace_id: UUID, payload: ReportInput, database: Store):
         result = await run_in_threadpool(
             compare, old, new, await database.records(old["id"]), await database.records(new["id"])
         )
-        names = [
-            name for name in result["changes"][payload.category] if payload.search.lower() in name
-        ]
-        if payload.order == "desc":
-            names.reverse()
-        rows = [{"username": name, "change": payload.category} for name in names]
+        kinds = (
+            ("new_followers", "lost_followers", "new_following", "no_longer_followed")
+            if payload.category == "relationship_changes"
+            else (payload.category,)
+        )
+        rows = sorted(
+            (
+                {"username": name, "change": kind}
+                for kind in kinds
+                for name in result["changes"][kind]
+                if payload.search.lower() in name
+            ),
+            key=lambda row: (row["username"], row["change"]),
+            reverse=payload.order == "desc",
+        )
         metadata.update(
             from_date=result["from_date"],
             to_date=result["to_date"],
             warnings=result["warnings"],
             parser_version=[old["parser_version"], new["parser_version"]],
+            change_counts=result["counts"],
         )
     elif payload.category in (
         "followers",
