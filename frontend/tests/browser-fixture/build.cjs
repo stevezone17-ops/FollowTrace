@@ -2,7 +2,7 @@
 const path = require("node:path");
 const { webpack } = require("next/dist/compiled/webpack/webpack");
 
-module.exports = function build(directory, entry = "entry.tsx") {
+module.exports = function build(directory, entry = "entry.tsx", options = {}) {
   const compiler = webpack({
     mode: "development",
     devtool: false,
@@ -11,6 +11,7 @@ module.exports = function build(directory, entry = "entry.tsx") {
     resolve: {
       alias: {
         "@/lib/authenticated-api$": path.join(__dirname, "transport.ts"),
+        ...(options.syntheticAuth ? { "@/lib/supabase/client$": path.join(__dirname, "synthetic-auth.ts") } : {}),
         "@": path.resolve(__dirname, "../.."),
       },
       extensions: [".tsx", ".ts", ".js"],

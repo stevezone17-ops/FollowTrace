@@ -35,9 +35,10 @@ type Comparison = {
 };
 const categories = ["new_followers", "lost_followers", "retained_followers", "new_following",
     "no_longer_followed", "newly_mutual", "no_longer_mutual", "new_non_mutual", "resolved_non_mutual", "new_followers_only", "resolved_followers_only"];
-export function SnapshotHistory({ revision, workspaceId }: {
+export function SnapshotHistory({ revision, workspaceId, mode = "all" }: {
     revision: number;
     workspaceId?: string;
+    mode?: "all" | "history" | "changes" | "growth";
 }) {
     const [items, setItems] = useState<Snapshot[]>([]);
     const [offset, setOffset] = useState(0);
@@ -119,13 +120,13 @@ export function SnapshotHistory({ revision, workspaceId }: {
         reciprocity: point.following_count ? 100 * point.mutual_count / point.following_count : 0,
         net_growth: index && point.export_date !== points[index - 1].export_date ? point.follower_count - points[index - 1].follower_count : null,
     }));
-    return <Card><CardHeader><CardTitle>Snapshot history</CardTitle></CardHeader>
+    return <Card><CardHeader><CardTitle>{mode === "changes" ? "Relationship changes" : mode === "growth" ? "Growth analytics" : "Snapshot history"}</CardTitle></CardHeader>
     <CardContent className="space-y-4">
       <p className="text-sm text-muted">Saved snapshots retain usernames and relationship dates in your account. Raw exports are discarded after processing. Lost followers describe absence between export dates.</p>
       {loading && <p role="status">Loading history…</p>}
       {error && <p role="alert">{error}</p>}
       {!items.length && !loading && !error && <p>Analyze an export, confirm its account and date, then save your first snapshot.</p>}
-      <div className="overflow-x-auto"><table className="w-full text-sm text-left"><thead><tr>
+      {(mode === "all" || mode === "history") && <div className="overflow-x-auto"><table className="w-full text-sm text-left"><thead><tr>
         {["Account", "Export date", "Uploaded", "Followers", "Following", "Mutual", "Reciprocity", "Actions"].map(t => <th key={t} className="p-3">{t}</th>)}
       </tr></thead><tbody>{items.map(item => <tr key={item.id} className="border-t border-border">
         <td className="p-3">{item.instagram_datasets.handle}</td><td className="p-3 whitespace-nowrap">{item.export_date}</td>
@@ -135,16 +136,17 @@ export function SnapshotHistory({ revision, workspaceId }: {
         <td className="p-3"><Button variant="outline" onClick={() => void view(item)}>View details</Button>
           <Button variant="ghost" onClick={() => setPendingDelete(item.id)}>Delete</Button>
           {item.warnings.map(w => <p key={w} className="text-xs text-muted">{w}</p>)}</td>
-      </tr>)}</tbody></table></div>
+      </tr>)}</tbody></table></div>}
+      {mode === "growth" && <label className="block space-y-2 text-sm">Load growth for this account<select aria-label="Growth snapshot" className="w-full rounded-md border border-border bg-surface p-2" defaultValue="" onChange={event => { const item = items.find(row => row.id === event.target.value); if (item) void view(item); }}><option value="">Choose a saved snapshot</option>{items.map(item => <option key={item.id} value={item.id}>{item.export_date}</option>)}</select></label>}
       <div className="flex gap-2"><Button disabled={!offset || loading} onClick={() => setOffset(offset - 50)}>Previous snapshots</Button>
         <Button disabled={items.length < 50 || loading} onClick={() => setOffset(offset + 50)}>Next snapshots</Button></div>
       {pendingDelete && <div role="alertdialog" aria-label="Delete snapshot" className="rounded-lg border border-border p-4">
         <p>Permanently delete this saved snapshot and its relationship records?</p>
         <Button disabled={loading} onClick={() => void remove()}>Confirm deletion</Button>
         <Button variant="outline" onClick={() => setPendingDelete("")}>Cancel</Button></div>}
-      {detail && <details><summary>Snapshot relationship records (first 25)</summary>
+      {detail && (mode === "all" || mode === "history") && <details><summary>Snapshot relationship records (first 25)</summary>
         {detail.records.map(r => <p key={r.direction + r.username}>{r.username} · {r.direction}</p>)}</details>}
-      {points.length > 0 && <section aria-label="Growth analytics" className="space-y-3">
+      {points.length > 0 && (mode === "all" || mode === "growth") && <section aria-label="Growth analytics" className="space-y-3">
         <h3 className="font-semibold">Observed growth</h3>
         {points.length === 1 && <p>Baseline saved. Another export is required to measure growth.</p>}
         <select aria-label="Growth metric" value={metric} onChange={e => setMetric(e.target.value)} className="bg-surface p-2">
@@ -156,7 +158,7 @@ export function SnapshotHistory({ revision, workspaceId }: {
         </LineChart></ResponsiveContainer></div>
         <details><summary>Chart data</summary>{chart.map(p => <p key={p.id}>{p.export_date} · {p.follower_count} followers · {p.following_count} following · {p.mutual_count} mutual · {p.reciprocity.toFixed(2)}% reciprocity</p>)}</details>
       </section>}
-      {items.length > 1 && <section aria-label="Historical comparison" className="space-y-3">
+      {items.length > 1 && (mode === "all" || mode === "changes") && <section aria-label="Historical comparison" className="space-y-3">
         <h3 className="font-semibold">Compare saved exports</h3>
         <div className="grid gap-3 sm:grid-cols-2">{[["Earlier snapshot", oldId, setOld], ["Later snapshot", newId, setNew]].map(([label, value, setter]) => <select key={String(label)} aria-label={String(label)} value={String(value)} className="bg-surface p-2" onChange={e => { (setter as (v: string) => void)(e.target.value); setComparison(undefined); setPage(0); }}>
             <option value="">Select {String(label).toLowerCase()}</option>{items.map(i => <option key={i.id} value={i.id}>{i.instagram_datasets.handle} · {i.export_date}</option>)}</select>)}</div>

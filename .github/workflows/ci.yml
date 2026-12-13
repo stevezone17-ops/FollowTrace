@@ -40,14 +40,14 @@ jobs:
       - name: Install Chromium for export workspace tests
         run: npx playwright install --with-deps chromium
 
-      - name: Test the export workspace in Chromium
-        run: npm run test:e2e -- tests/e2e/exports.spec.ts tests/e2e/history.spec.ts tests/e2e/workspaces.spec.ts tests/e2e/reports.spec.ts tests/e2e/requests.spec.ts
-
       - name: Build production bundle
         run: npm run build
         env:
           NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
           NEXT_PUBLIC_APP_ENV: production
+
+      - name: Test analytics and styled application shell in Chromium
+        run: npm run test:e2e -- tests/e2e/exports.spec.ts tests/e2e/history.spec.ts tests/e2e/workspaces.spec.ts tests/e2e/reports.spec.ts tests/e2e/requests.spec.ts tests/e2e/privacy.spec.ts tests/e2e/dashboard.spec.ts
 
   database:
     name: Snapshot Database Validation

@@ -6,8 +6,13 @@ import { ExportWorkspace } from "@/features/dashboard/export-workspace";
 import { authenticatedApiRequest } from "@/lib/authenticated-api";
 import { WorkspaceManager, type Workspace } from "./workspace-manager";
 import { ReportPanel } from "./report-panel";
+import { WorkspaceNavigation, workspaceViews, type WorkspaceView } from "./workspace-navigation";
+import { OverviewPanel } from "./overview-panel";
+import { RelationshipPanel } from "./relationship-panel";
+import { SnapshotHistory } from "@/features/dashboard/snapshot-history";
+import { PrivacyPanel } from "./privacy-panel";
 
-export function AccountWorkspace() {
+export function AccountWorkspace({ initialView = "overview" }: { initialView?: WorkspaceView } = {}) {
   const [items, setItems] = useState<Workspace[]>([]);
   const [selectedId, setSelectedId] = useState("");
   const [loading, setLoading] = useState(true);
@@ -15,8 +20,8 @@ export function AccountWorkspace() {
   const [error, setError] = useState("");
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
-  const [showAccounts, setShowAccounts] = useState(false);
-  const [showReports, setShowReports] = useState(false);
+  const [view, setView] = useState<WorkspaceView>(initialView);
+  const [notice, setNotice] = useState("");
   useEffect(() => {
     const controller = new AbortController();
     authenticatedApiRequest<Workspace[]>(`/api/v1/workspaces?limit=100&offset=${offset}`, { signal: controller.signal }).then(rows => {
@@ -44,7 +49,15 @@ export function AccountWorkspace() {
     void switchAccount(workspace.id);
   }
   if (loading) return <div role="status" aria-busy="true" className="border border-border p-6">Loading Instagram accounts…</div>;
-  return <div className="space-y-6">
+  function deleted(all: boolean) {
+    const remaining = all ? [] : items.filter(item => item.id !== selectedId);
+    setItems(remaining); setSelectedId(remaining[0]?.id ?? "");
+    setNotice(all ? "All stored Instagram analytics were deleted." : "Workspace and its saved analytics were deleted.");
+    setView("accounts");
+  }
+  return <div className="overflow-hidden rounded-lg border border-border bg-surface lg:flex">
+    <WorkspaceNavigation view={view} onChange={setView} />
+    <div className="min-w-0 flex-1 space-y-6 p-4 sm:p-6">
     <div className="flex flex-wrap items-end gap-3 border-b border-border pb-5">
       <div className="min-w-0 flex-1"><label htmlFor="account-switcher" className="mb-1 block text-xs font-medium uppercase tracking-wide text-muted">Instagram workspace</label>
         <select id="account-switcher" disabled={busy || !items.length} value={selectedId}
@@ -52,14 +65,22 @@ export function AccountWorkspace() {
           {!items.length && <option value="">No accounts yet</option>}
           {items.map(row => <option key={row.id} value={row.id}>{row.display_name ? `${row.display_name} · ` : ""}@{row.handle}</option>)}
         </select></div>
-      <Button variant="outline" onClick={() => setShowAccounts(value => !value)} aria-expanded={showAccounts}>Manage accounts</Button>
-      <Button variant="outline" disabled={!selected} onClick={() => setShowReports(value => !value)} aria-expanded={showReports}>{showReports ? "Back to analytics" : "Reports"}</Button>
+      <Button variant="outline" onClick={() => setView("accounts")}>Manage accounts</Button>
       {hasMore && <Button variant="ghost" onClick={() => setOffset(value => value + 100)}>Load more accounts</Button>}
     </div>
+    <p className="text-xs text-muted">Workspace <span aria-hidden="true">/</span> {workspaceViews.find(item => item.id === view)?.label}</p>
+    {notice && <p role="status" className="text-sm">{notice}</p>}
     {error && <div role="alert" className="border border-border p-4 text-sm"><p>{error}</p>
       <p>Workspace management requires the latest database migrations. Existing snapshot history remains available below.</p></div>}
-    {(showAccounts || !items.length) && <WorkspaceManager key={`manager:${selectedId}`} selected={selected} onSaved={saved} />}
-    {selected ? showReports ? <ReportPanel key={`reports:${selected.id}`} workspace={selected} /> : <ExportWorkspace key={`export:${selected.id}:${selected.handle}`} workspace={selected} /> : error ? <ExportWorkspace /> :
+    {(view === "accounts" || !items.length) && <WorkspaceManager key={`manager:${selectedId}`} selected={selected} onSaved={saved} />}
+    {selected ? <div key={`view:${selected.id}:${selected.handle}:${view}`}>
+      {view === "overview" && <OverviewPanel workspace={selected} />}
+      {view === "upload" && <ExportWorkspace workspace={selected} />}
+      {(view === "followers" || view === "following") && <RelationshipPanel workspace={selected} initialCategory={view} />}
+      {(view === "history" || view === "changes" || view === "growth") && <SnapshotHistory revision={0} workspaceId={selected.id} mode={view} />}
+      {view === "reports" && <ReportPanel workspace={selected} />}
+      {view === "privacy" && <PrivacyPanel workspace={selected} onDeleted={deleted} />}
+    </div> : error ? <ExportWorkspace /> :
       <p className="py-8 text-sm text-muted">Create an Instagram account workspace to organize your first export. Each account keeps an independent history.</p>}
-  </div>;
+    </div></div>;
 }

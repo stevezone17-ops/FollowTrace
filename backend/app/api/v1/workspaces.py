@@ -88,6 +88,25 @@ async def detail(workspace_id: UUID, response: Response, database: Store):
     return await owned_workspace(database, workspace_id)
 
 
+@router.get("/{workspace_id}/overview")
+async def overview(workspace_id: UUID, response: Response, database: Store):
+    await owned_workspace(database, workspace_id)
+    response.headers["Cache-Control"] = "no-store"
+    rows = await database.request(
+        "GET",
+        "instagram_snapshots",
+        {
+            "owner_id": "eq." + database.owner,
+            "dataset_id": "eq." + str(workspace_id),
+            "select": "id,dataset_id,export_date,uploaded_at,follower_count,following_count,"
+            "mutual_count,parser_version,warnings",
+            "order": "export_date.desc,uploaded_at.desc,id.desc",
+            "limit": 1,
+        },
+    )
+    return rows[0] if rows else None
+
+
 @router.patch("/{workspace_id}", response_model=Workspace)
 async def edit(workspace_id: UUID, payload: WorkspaceInput, response: Response, database: Store):
     response.headers["Cache-Control"] = "no-store"
@@ -106,7 +125,10 @@ async def access(workspace_id: UUID, response: Response, database: Store):
     return await owned_workspace(database, workspace_id)
 
 
-@router.post("/{workspace_id}/delete", dependencies=[Depends(recent_password)])
+@router.post(
+    "/{workspace_id}/delete",
+    dependencies=[Depends(recent_password)],
+)
 async def delete(workspace_id: UUID, payload: DeletionConfirmation, database: Store):
     workspace = await owned_workspace(database, workspace_id)
     if payload.confirmation != workspace["handle"]:
@@ -124,7 +146,10 @@ async def delete(workspace_id: UUID, payload: DeletionConfirmation, database: St
     return {"status": "deleted"}
 
 
-@router.post("/delete-all/confirm", dependencies=[Depends(recent_password)])
+@router.post(
+    "/delete-all/confirm",
+    dependencies=[Depends(recent_password)],
+)
 async def delete_all(payload: DeletionConfirmation, database: Store):
     if payload.confirmation != "DELETE ALL ANALYTICS":
         raise AppError("Type DELETE ALL ANALYTICS to confirm.", "invalid_confirmation", 422)

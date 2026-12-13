@@ -26,6 +26,13 @@ Planning milestone: PHASE5_PLAN.md defines additive workspace design, trust boun
 - Private reports milestone: CSV/JSON downloads, scoped snapshot previews, validated relationship search/category/order/timestamps, comparison and history summary reports. Backend suite: 52 passed; Ruff passed. Executed tests cover formula injection (including control/whitespace/BOM prefixes), Unicode encoding, empty and 10,000-row CSVs, metadata/headers, preview/export matching, zero-baseline growth, pagination and anonymous/foreign access rejection. Resource benchmarking, shared rate limiting and browser download verification remain outstanding.
 - `ffd63bd`: private report backend; fifth successful push. CI run 48718612287 passed all three jobs.
 - Reports interface milestone: account-scoped snapshot/category/filter selection and CSV/JSON downloads; generated object URLs are revoked and no server report files retained. Chromium tests downloaded and inspected both formats, checked payload selections, filename intervals and failure handling. Workspace browser regression passed again. A separate Chromium test exercised the actual production API client for blob responses, caller cancellation and timeout classification. Caller AbortSignals now cancel the underlying fetch rather than being overwritten by the timeout controller.
+- `7bd9734`: report downloads and cancellable requests; sixth successful push. CI run 48719221891 passed all three jobs.
+
+## Resumed verification — December 13, 2026
+
+Dashboard milestone: responsive sidebar/mobile navigation, dedicated observed-data overview, follower/following category/search/sort/timestamp filters and pagination, scoped history/changes/growth views, reports and privacy controls. The fictional demo remains available in a collapsed section. Production build passed. Chromium tested the actual compiled stylesheet at 320, 768, 1024 and 1440 pixels with both theme tokens, mobile navigation, desktop sidebar collapse, relationship search/pagination and dialog cancellation; it passed with no page runtime errors or page-level horizontal overflow. The synthetic screenshot in docs/images contains no real account records.
+
+The privacy browser test passed cancellation, missing/wrong confirmation, failed reauthentication, password clearing, and separately scoped workspace/all-data requests. This test uses an isolated synthetic auth adapter; it does not verify live password reauthentication or perform real deletion. Workspace, report and Phase 4 history browser regressions also passed on resumption. Backend suite: 53 passed; Ruff passed. Live Phase 5 migrations/RLS and real-baseline verification remain pending; no live database changes were made.
 
 ## Release gates still outstanding
 

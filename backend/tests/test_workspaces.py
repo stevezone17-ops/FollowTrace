@@ -155,6 +155,23 @@ def test_snapshot_listing_requires_owned_workspace(workspace_api):
     database.snapshots.assert_awaited_once_with(50, 0, UUID(workspace["id"]))
 
 
+def test_overview_is_scoped_and_selects_latest_metadata(workspace_api):
+    client, database, workspace = workspace_api
+    database.request.side_effect = [[workspace], [{"id": "synthetic-latest"}]]
+    response = client.get(f'/api/v1/workspaces/{workspace["id"]}/overview')
+    assert response.status_code == 200
+    assert response.json()["id"] == "synthetic-latest"
+    assert response.headers["cache-control"] == "no-store"
+    params = database.request.call_args.args[2]
+    assert params["dataset_id"] == "eq." + workspace["id"]
+    assert params["owner_id"] == "eq." + database.owner
+    assert params["limit"] == 1 and params["order"].startswith("export_date.desc")
+    database.request.side_effect = [[workspace], []]
+    assert client.get(f'/api/v1/workspaces/{workspace["id"]}/overview').json() is None
+    database.request.side_effect = [[]]
+    assert client.get(f'/api/v1/workspaces/{workspace["id"]}/overview').status_code == 404
+
+
 def test_save_uses_stable_workspace_identity(workspace_api):
     client, database, workspace = workspace_api
     identifier = str(uuid4())

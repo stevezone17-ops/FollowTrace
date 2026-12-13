@@ -59,6 +59,8 @@ test("account selection, editing, creation and snapshot isolation", async ({ pag
     await page.getByRole("button", { name: "Create account", exact: true }).click();
     await expect(page.getByLabel("Instagram workspace")).toHaveValue("2");
     expect(runtimeErrors).toEqual([]);
+    await page.getByRole("button", { name: "Toggle workspace navigation", exact: true }).click();
+    await page.getByRole("button", { name: "Upload Export", exact: true }).click();
     await expect.poll(() => requested.at(-1)).toBe("2");
     await page.reload();
     await page.addScriptTag({ path: path.join(directory, "workspace.js") });

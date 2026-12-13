@@ -42,7 +42,6 @@ async function DashboardContent() {
             <div>
               <div className="flex items-center gap-2">
                 <Badge variant="success">Authenticated Session</Badge>
-                <Badge variant="muted">Phase 2 Account Ready</Badge>
               </div>
               <h1 className="mt-2.5 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
                 {displayName
@@ -77,8 +76,7 @@ async function DashboardContent() {
           <BackendAuthStatusCard />
         </div>
 
-        <h2 className="mx-auto max-w-6xl px-4 text-xl font-semibold">Demonstration workspace · fictional data</h2>
-        <DemoDashboard />
+        <details className="mx-auto max-w-6xl px-4 py-6"><summary className="cursor-pointer text-sm text-muted">View demonstration workspace · fictional data</summary><DemoDashboard /></details>
       </main>
 
       <Footer />
