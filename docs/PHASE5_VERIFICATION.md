@@ -58,6 +58,9 @@ The privacy browser test passed cancellation, missing/wrong confirmation, failed
 - Separate runs: both database workflows passed; the actual production server regression passed. The live credential-gated lifecycle was not executed.
 - All five SQL regression scripts passed. A repeatability failure after integration had populated rate counters was fixed by resetting only the two disposable subjects inside the rolled-back rate-limit test transaction. Final isolated analytics tables contained zero datasets, snapshots or relationships; synthetic bootstrap identities remain for future tests.
 - Docker data location on D: was confirmed present. The cancelled native PostgreSQL partial download/checksum were removed only from their known ignored .dev/tools paths. All three original stashes and the pre-existing untracked frontend artifacts remain preserved.
+- `512b95f`: accessibility and actual database browser CI; fourteenth successful push. CI run 49141189371 passed all four jobs, including both real PostgREST/JWT/RLS browser workflows.
+
+PHASE5_STATUS.md consolidates implementation, tests, benchmarks, security scope, deployment/manual requirements, commits, preserved files and explicit release blockers. The final documentation checkpoint receives its own CI run; its HEAD and synchronization result are reported after publication.
 
 ## Release gates still outstanding
 

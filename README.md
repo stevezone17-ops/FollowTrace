@@ -1,164 +1,93 @@
 # FollowTrace
 
-**Privacy-first Instagram follower analytics platform.**  
-Understand your Instagram connections, discover follower changes, and gain meaningful insights into your social circle — without sharing your Instagram password.
+[![FollowTrace CI](https://github.com/stevezone17-ops/FollowTrace/actions/workflows/ci.yml/badge.svg?branch=feature%2Fphase5-production-platform)](https://github.com/stevezone17-ops/FollowTrace/actions/workflows/ci.yml)
 
-> Phase 4 adds explicit snapshot storage and historical comparisons on its feature branch. Apply the documented database migration before enabling saved history.
+Private analytics for Instagram exports: organize account workspaces, review observed relationships, compare saved snapshots and download CSV/JSON reports. FollowTrace never requests Instagram passwords, scrapes profiles or claims real-time unfollow monitoring.
 
-See [historical analytics setup](docs/HISTORICAL_ANALYTICS.md) for database configuration, storage consent, local database tests, and remaining live verification.
+**Status:** Phases 1–4 are merged. Phase 5 implementation and verification continue on `feature/phase5-production-platform`. Live migrations, hosting/email configuration and public release verification remain pending. No production deployment or regulatory certification is claimed.
 
-See the [Instagram export guide](docs/INSTAGRAM_EXPORTS.md) for upload instructions, accepted schemas, privacy boundaries, and metric definitions.
+![Dashboard with explicitly synthetic data](docs/images/phase5-synthetic-dashboard.png)
 
----
+The screenshot uses synthetic records and the production stylesheet, with no personal Instagram data.
 
-## 1. Overview
+## Features
 
-FollowTrace is built around **user-controlled Instagram data exports** rather than password collection or unauthorized scraping. Phase 1 established the monorepo, landing page, interactive demo dashboard, and FastAPI foundation. Phase 2 adds Supabase SSR authentication, protected routes, profile & security management, password recovery, and cryptographic FastAPI JWT verification.
+- Supabase SSR registration, confirmation, sign-in, recovery, protected routes, profile/security management and recent-password account deletion.
+- Independent Instagram workspaces with switching, display names, handle editing and owner-scoped history.
+- Authenticated ZIP/JSON validation, numbered follower files, deduplication and deterministic relationship calculations.
+- Explicit snapshot saving, persistence, comparisons, retention/reciprocity metrics and growth pages with predecessor context.
+- Search, categories, timestamp bounds, ascending/descending sorting and paginated saved relationships.
+- Private CSV/JSON lists, changes, snapshot summaries and growth reports with metadata and formula protection.
+- Snapshot/workspace/all-analytics deletion, cascading cleanup and draft privacy/retention notices.
 
----
+Missing accounts describe differences between supplied exports. Deactivation, deletion, username changes and incomplete exports can resemble an unfollow; exact event times are unknown.
 
-## 2. Architecture
+## Architecture
 
-```text
-FollowTrace/
-├── frontend/                  # Next.js 16 (App Router, TypeScript, Tailwind CSS v4, Supabase SSR)
-│   ├── app/                   # Public, auth (/sign-in, /sign-up, /forgot-password, /reset-password, /auth/*),
-│   │                          # and protected routes (/dashboard, /settings/profile, /settings/security)
-│   ├── components/            # Shared UI primitives, brand logo, theme toggle, navbars, sign-out button
-│   ├── features/              # Landing sections, auth forms, settings panels, demo dashboard
-│   ├── hooks/                 # Custom React hooks (useBackendStatus)
-│   ├── lib/                   # Env validation, API clients, Supabase SSR clients, redirect/auth helpers
-│   ├── tests/                 # Node native TypeScript unit tests
-│   └── types/                 # Shared TypeScript interfaces
-├── backend/                   # FastAPI (Python 3.12, Pydantic v2, PyJWT + JWKS)
-│   ├── app/
-│   │   ├── api/               # Versioned API routers (/health, /api/v1/status, /api/v1/auth/me, /api/v1/users/me)
-│   │   ├── core/              # Settings, structured JSON logging, exception handlers
-│   │   ├── schemas/           # Pydantic request/response schemas
-│   │   └── services/          # SupabaseAuthService (JWKS/HS256) & SupabaseAccountDeletionService
-│   └── tests/                 # Pytest API & JWT verification test suite
-├── docs/                      # Architecture, Auth Architecture, & Supabase RLS SQL schema
-├── scripts/                   # Local PowerShell development scripts
-└── .github/workflows/         # GitHub Actions CI (frontend + backend)
+```mermaid
+flowchart LR
+  UI[Next.js 16 / React 19 / TypeScript] --> Auth[Supabase Auth and SSR cookies]
+  UI -->|Bearer JWT| API[FastAPI / Pydantic]
+  API -->|Verified user JWT| DB[PostgREST / PostgreSQL RLS]
+  DB --> History[Workspaces and immutable snapshots]
+  API --> Reports[Private CSV / JSON download]
 ```
 
----
-
-## 3. Supabase Project Configuration
-
-1. Create a Supabase project and run [docs/supabase_schema.sql](docs/supabase_schema.sql) in the **Supabase SQL Editor** to create `public.profiles` with Row-Level Security (`auth.uid() = id`) and the auto-provisioning trigger.
-2. In **Authentication → Providers → Email**:
-   - Enable Email provider.
-   - Keep **Confirm email** enabled (required for FollowTrace registration).
-3. In **Authentication → URL Configuration**:
-   - **Site URL:** `http://localhost:3000` (or your production domain)
-   - **Redirect URLs:**
-     - `http://localhost:3000/auth/callback`
-     - `http://localhost:3000/auth/confirm`
-     - `http://localhost:3000/reset-password`
-
----
-
-## 4. Environment Variables
-
-### Frontend (`frontend/.env.local`)
-Use the frontend values from the root `.env.example`:
-- `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000`
-- `NEXT_PUBLIC_APP_ENV=development`
-- `NEXT_PUBLIC_SUPABASE_URL=https://<your-project-ref>.supabase.co`
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<your-publishable-or-anon-key>`
-
-### Backend (`backend/.env`)
-Copy `backend/.env.example`:
-- `APP_NAME`, `APP_ENV`, `APP_VERSION`, `CORS_ORIGINS`, `LOG_LEVEL`
-- `SUPABASE_URL=https://<your-project-ref>.supabase.co`
-- `SUPABASE_JWT_SECRET=` *(optional; required only if validating HS256 tokens instead of JWKS ES256/RS256)*
-- `SUPABASE_SERVICE_ROLE_KEY=` *(server-only; required for `POST /api/v1/users/me/delete`, never expose to frontend)*
-
----
-
-## 5. Local Setup (Windows PowerShell)
-
-### Frontend
-
-```powershell
-cd d:\FollowTrace\frontend
-Get-Content ..\.env.example | Where-Object { $_ -like 'NEXT_PUBLIC_*' } | Set-Content .env.local
-npm install --legacy-peer-deps
-npm run dev
+```mermaid
+erDiagram
+  AUTH_USERS ||--o{ INSTAGRAM_DATASETS : owns
+  INSTAGRAM_DATASETS ||--o{ INSTAGRAM_SNAPSHOTS : contains
+  INSTAGRAM_SNAPSHOTS ||--o{ INSTAGRAM_RELATIONSHIPS : records
+  AUTH_USERS ||--o{ API_RATE_WINDOWS : limits
+  AUTH_USERS ||--o| PROFILES : identifies
 ```
 
-If password sign-in succeeds and the browser returns from `/dashboard` to
-`/sign-in`, check the Next.js server log for `AuthRetryableFetchError`. A Node
-HTTPS probe to the configured Supabase host can reveal
-`UNABLE_TO_VERIFY_LEAF_SIGNATURE` when the certificate chain requires a CA
-already trusted by Windows. Stop the frontend and run `npm run dev:system-ca`
-from `frontend` with Node.js 22.15 or newer on the 22.x LTS line, or a newer
-supported LTS line. Node then uses the system trust store in addition to its
-bundled CAs and continues to verify HTTPS connections.
+The monorepo contains `frontend/`, `backend/`, versioned `supabase/migrations/`, `scripts/`, `docs/` and GitHub Actions. Raw archives stay temporary; saved normalized data remains under owner RLS. No report files or public download URLs are retained.
 
-### Backend
+## Local setup
 
-The dashboard verifies the Supabase session on each request and displays
-`API Verified` after FastAPI accepts the bearer token on `/api/v1/users/me`.
-Phase 2 verification coverage and remaining live checks are recorded in
-[the authentication architecture](docs/AUTH_ARCHITECTURE.md#phase-2-verification).
+Use Node 22.x (22.15+ for system CA support), Python 3.12 and PowerShell. Use a supported patched interpreter. Preserve existing private environment files; copy templates only when absent.
 
 ```powershell
-cd d:\FollowTrace\backend
-Copy-Item .env.example .env
+cd D:\FollowTrace
+if (-not (Test-Path frontend/.env.local)) { Copy-Item frontend/.env.example frontend/.env.local }
+if (-not (Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }
+cd frontend
+npm ci --legacy-peer-deps
+cd ../backend
 python -m venv .venv
-.\.venv\Scripts\pip.exe install -r requirements.txt
-.\.venv\Scripts\uvicorn.exe app.main:app --reload --host 127.0.0.1 --port 8000
-```
-
-### Combined Startup Script
-
-```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+cd ..
 .\scripts\dev.ps1
 ```
 
----
+Configure the existing Supabase project URL and publishable key. Keep service-role and optional HS256 secrets backend-only. Apply unapplied migrations in order after review; see [deployment steps](docs/DEPLOYMENT.md). Do not recreate Supabase or blindly rerun applied migrations.
 
-## 6. API Endpoints
+Open [the local app](http://localhost:3000). API Verified means FastAPI accepted the session's bearer JWT. `scripts/dev.ps1 -Stop` stops script-owned processes. `npm run dev:system-ca` preserves Windows trusted certificate verification; never disable TLS validation to fix authentication.
 
-| Method | Endpoint | Auth | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/health` | Public | Service liveness probe |
-| `GET` | `/api/v1/status` | Public | API version, environment, and phase flags |
-| `GET` | `/api/v1/auth/me` | Bearer JWT | Verified JWT identity claims |
-| `GET` | `/api/v1/users/me` | Bearer JWT | Authenticated user account summary |
-| `POST` | `/api/v1/exports/process` | Bearer JWT | Validate a relationship export and return its single-export analytics |
-| `POST` | `/api/v1/users/me/delete` | Bearer JWT | Server-side account deletion via Admin API |
+## Verification
 
----
+From `backend`, run `.\.venv\Scripts\python.exe -m pytest -q` and `.\.venv\Scripts\ruff.exe check app tests`. From `frontend`, run `npm test`, `npm run lint`, `npx tsc --noEmit`, `npm run build` and `npm run test:e2e -- --output=../.dev/playwright-current`.
 
-## 7. Security Controls
+Styled browser tests require a preceding build. Actual production-server checks use `FOLLOWTRACE_APP_E2E=1` with `tests/e2e/production.spec.ts` on isolated port 3105. Credential and database tests are opt-in and reported separately. Existing Playwright artifacts are preserved; new results go under ignored `.dev/`.
 
-- **Cookie-based SSR Sessions:** Managed via `@supabase/ssr`; tokens are never stored in `localStorage`.
-- **Server-Side Route Guards:** Middleware + Server Component `requireAuthenticatedUser()` enforce authentication before rendering `/dashboard` and `/settings/*`.
-- **Cryptographic JWT Verification:** FastAPI validates signature (JWKS `ES256`/`RS256` or configured `HS256`), `iss`, `aud`, `exp`, and UUID `sub`.
-- **Open-Redirect & Enumeration Prevention:** `sanitizeRedirectPath()` restricts redirects to safe relative paths; `/forgot-password` returns uniform responses.
-- **Reauthentication:** Password change and account deletion require reauthentication with current password.
+CI validates frontend, backend, PostgreSQL migrations/RLS and secret history. The database browser rig exercises real FastAPI JWT verification and PostgREST/RLS using synthetic subjects in an isolated database. It never weakens production auth or uses real Instagram exports. See [executed evidence](docs/PHASE5_VERIFICATION.md) for results and skips.
 
----
+## Documentation
 
-## 8. Testing Procedure
+| Topic | Guide |
+| --- | --- |
+| Phase 5 architecture and gates | [Implementation plan](docs/PHASE5_PLAN.md) |
+| System and authentication | [Architecture](docs/ARCHITECTURE.md), [Authentication](docs/AUTH_ARCHITECTURE.md) |
+| Formats, limits and algorithms | [Exports](docs/INSTAGRAM_EXPORTS.md), [History](docs/HISTORICAL_ANALYTICS.md) |
+| Report API contract | [Reports](docs/REPORTS.md), FastAPI `/docs` and `/openapi.json` |
+| Security and limitations | [Security](docs/SECURITY.md) |
+| Measured synthetic benchmarks | [Performance](docs/PERFORMANCE.md) |
+| Hosting, callbacks, SMTP and environment | [Deployment](docs/DEPLOYMENT.md) |
+| Tests, commits and blockers | [Verification ledger](docs/PHASE5_VERIFICATION.md) |
+| Remaining release work | [Roadmap](docs/ROADMAP.md) |
+| Resume/project description | [Portfolio](docs/PORTFOLIO.md) |
 
-Automated unit tests mock external Supabase JWKS/Admin HTTP calls; live end-to-end verification requires real Supabase project credentials in `.env.local` and `backend/.env`.
+The app's Privacy Policy, Terms and combined Data Processing Notice/Retention Policy/Deletion Guide are drafts requiring review before commercial release.
 
-### Frontend Tests & Checks
-```powershell
-cd d:\FollowTrace\frontend
-npm test
-npx tsc --noEmit
-npm run lint
-npm run build
-```
-
-### Backend Tests & Checks
-```powershell
-cd d:\FollowTrace\backend
-.\.venv\Scripts\ruff.exe check app tests
-.\.venv\Scripts\pytest.exe -v
-```
+Upload/resource ceilings remain bounded. Full reports still need hosted load/memory verification; Python requirements are not a hashed cross-platform lock. Readiness establishes dependency reachability, not deployed RLS or email delivery. Phase 5 must not be called complete or production-ready until its live gates pass.

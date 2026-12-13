@@ -60,6 +60,7 @@ export default function PrivacyPage() {
             schedules, jurisdiction disclosures, and subprocessors must be
             reviewed prior to public launch.
           </section>
+          <section className="space-y-2"><h2 className="text-base font-semibold text-foreground">4. Workspaces, Reports and Privacy Controls</h2><p>Each Instagram workspace keeps an independent history. Workspace and all-analytics deletion require confirmation and recent password authentication. Downloaded reports remain on your device. The active database and provider backups have different deletion and retention behavior.</p><Link href="/data-policy" className="underline underline-offset-4">Read the Data Processing Notice, Retention Policy and Account Deletion Guide</Link></section>
         </div>
 
         <div className="mt-10">

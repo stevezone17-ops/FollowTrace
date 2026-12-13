@@ -16,4 +16,10 @@ test("production server enforces guest routes, response headers and cross-origin
   const same = await request.post("/auth/signout", { headers: { Origin: baseURL!, "Sec-Fetch-Site": "same-origin" }, maxRedirects: 0 });
   expect(same.status()).toBe(303);
   expect(same.headers().location).toContain("/sign-in");
+  const policy = await page.goto("/data-policy");
+  expect(policy?.status()).toBe(200);
+  await expect(page.getByRole("heading", { name: "Data Processing Notice", exact: true })).toBeVisible();
+  await expect(page.getByText("Draft · Requires legal review before commercial release", { exact: true })).toBeVisible();
+  expect((await request.get("/privacy")).status()).toBe(200);
+  expect((await request.get("/terms")).status()).toBe(200);
 });

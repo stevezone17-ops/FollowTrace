@@ -41,6 +41,7 @@ export function PrivacyPanel({ workspace, onDeleted }: { workspace: Workspace; o
       <div className="p-5"><h3 className="font-medium">FollowTrace account security</h3><p className="my-3 text-sm text-muted">Manage your password, sign out, or delete your FollowTrace account and its associated data.</p><a href="/settings/security" className="text-sm underline underline-offset-4">Open account security</a></div>
     </div>
     <p className="text-xs text-muted">Deletion cannot remove copies you downloaded or shared. Provider-managed backups may follow a separate retention schedule; commercial retention and legal documents require review before release.</p>
+    <a href="/data-policy" className="inline-block text-sm underline underline-offset-4">Data processing, retention and deletion guide</a>
     <dialog ref={dialog} role="alertdialog" aria-labelledby="deletion-title" aria-describedby="deletion-description" onCancel={event => { if (busy) event.preventDefault(); else close(); }} className="m-auto w-full max-w-lg rounded-lg border border-border bg-surface p-6 text-foreground backdrop:bg-black/50">
       <form onSubmit={event => void remove(event)} className="space-y-4">
         <h3 id="deletion-title" className="text-lg font-semibold">{operation === "all" ? "Delete all Instagram analytics?" : "Delete this workspace?"}</h3>

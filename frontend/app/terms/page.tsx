@@ -20,7 +20,7 @@ export default function TermsPage() {
           FollowTrace Terms of Service
         </h1>
         <p className="mt-2 text-sm font-mono text-muted">
-          Phase 1 Preliminary Terms
+          User-provided exports and historical analytics
         </p>
 
         <div className="mt-8 space-y-6 text-sm text-muted leading-relaxed">
@@ -56,15 +56,16 @@ export default function TermsPage() {
               Because Instagram APIs do not provide real-time unfollower feeds,
               snapshot comparisons identify accounts present in an earlier
               export and absent in a later export. An absence may reflect an
-              unfollow, account deactivation, or username change.
+              unfollow, account deactivation, deletion, username change or incomplete export. FollowTrace does not observe exact unfollow times or provide real-time monitoring.
             </p>
           </section>
 
           <section className="rounded-lg border border-border bg-surface-elevated p-4 text-xs">
             <strong className="text-foreground">Review Notice:</strong> These
-            terms are a Phase 1 placeholder and require formal legal review
+            terms are a product draft and require formal legal review
             before commercial operation.
           </section>
+          <section className="space-y-2"><h2 className="text-base font-semibold text-foreground">4. Stored History and Downloads</h2><p>Saving history retains the records described in the privacy notices. You control snapshot and workspace deletion. Keep downloaded reports private; deleting server records does not remove downloaded or shared copies. This development release has unverified production hosting and legal requirements and is not represented as a commercially released service.</p><Link href="/data-policy" className="underline underline-offset-4">Data processing, retention and deletion</Link></section>
         </div>
 
         <div className="mt-10">
