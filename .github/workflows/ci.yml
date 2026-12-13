@@ -49,6 +49,11 @@ jobs:
       - name: Test analytics and styled application shell in Chromium
         run: npm run test:e2e -- tests/e2e/exports.spec.ts tests/e2e/history.spec.ts tests/e2e/workspaces.spec.ts tests/e2e/reports.spec.ts tests/e2e/requests.spec.ts tests/e2e/privacy.spec.ts tests/e2e/dashboard.spec.ts
 
+      - name: Verify actual Next.js production server protections
+        run: npm run test:e2e -- tests/e2e/production.spec.ts
+        env:
+          FOLLOWTRACE_APP_E2E: '1'
+
   database:
     name: Snapshot Database Validation
     runs-on: ubuntu-latest
