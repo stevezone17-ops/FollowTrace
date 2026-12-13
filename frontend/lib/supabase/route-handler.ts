@@ -1,6 +1,7 @@
 import { type NextRequest, type NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { env } from "@/lib/env";
+import { authCookieOptions } from "./cookie-options";
 
 /**
  * Creates a Supabase client bound directly to a Route Handler's request cookies
@@ -18,6 +19,7 @@ export function createSupabaseRouteHandlerClient(
   }
 
   return createServerClient(env.supabaseUrl, env.supabasePublishableKey, {
+    cookieOptions: authCookieOptions,
     cookies: {
       getAll() {
         return request.cookies.getAll();

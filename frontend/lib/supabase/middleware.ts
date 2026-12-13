@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { authDebugLog } from "@/lib/auth-diagnostics";
 import { env } from "@/lib/env";
+import { authCookieOptions } from "./cookie-options";
 import {
   isAuthCallbackRoute,
   isGuestOnlyRoute,
@@ -36,6 +37,7 @@ export async function updateSession(request: NextRequest) {
     env.supabaseUrl,
     env.supabasePublishableKey,
     {
+      cookieOptions: authCookieOptions,
       cookies: {
         getAll() {
           return request.cookies.getAll();

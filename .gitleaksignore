@@ -1,0 +1,10 @@
+# Exact historical fingerprints reviewed as synthetic validation examples.
+# No path-wide or rule-wide suppression: new credentials remain detectable.
+# Mismatched signup passwords for an example-domain address, not a real login.
+f55b7b1810b8282972c74a3202e309ffa7209a49:frontend/tests/e2e/auth.spec.ts:generic-api-key:69
+# Synthetic JWT signing key used only with the fake test issuer.
+ffa2875421d9b09fad5fd730a4e2c565a5c4edd4:backend/tests/test_auth_and_users.py:generic-api-key:29
+# Pure validation inputs, never used as service credentials.
+ffa2875421d9b09fad5fd730a4e2c565a5c4edd4:frontend/tests/auth.test.ts:generic-api-key:27
+ffa2875421d9b09fad5fd730a4e2c565a5c4edd4:frontend/tests/auth.test.ts:generic-api-key:35
+ffa2875421d9b09fad5fd730a4e2c565a5c4edd4:frontend/tests/auth.test.ts:generic-api-key:36

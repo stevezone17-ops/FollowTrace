@@ -2,6 +2,7 @@ import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 import { env } from "@/lib/env";
+import { authCookieOptions } from "./cookie-options";
 
 /**
  * Creates a Supabase client for Server Components, Server Actions, and Route Handlers.
@@ -19,6 +20,7 @@ export async function createSupabaseServerClient() {
   const cookieStore = await cookies();
 
   return createServerClient(env.supabaseUrl, env.supabasePublishableKey, {
+    cookieOptions: authCookieOptions,
     cookies: {
       getAll() {
         return cookieStore.getAll();

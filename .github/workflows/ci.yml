@@ -31,6 +31,9 @@ jobs:
       - name: Run unit tests
         run: npm test
 
+      - name: Audit frontend dependencies
+        run: npm audit
+
       - name: Run ESLint
         run: npm run lint
 
@@ -117,3 +120,19 @@ jobs:
 
       - name: Run Pytest suite
         run: pytest -v
+
+      - name: Audit the tested Python environment
+        run: |
+          pip list --format=freeze > "$RUNNER_TEMP/followtrace-installed.txt"
+          pip install pip-audit==2.10.1
+          pip-audit -r "$RUNNER_TEMP/followtrace-installed.txt" --no-deps --disable-pip
+
+  secrets:
+    name: Secret History Validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan tracked history with reviewed exact fixture exceptions
+        run: docker run --rm --network none -v "$GITHUB_WORKSPACE:/repo:ro" -w /repo ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git . --redact=100

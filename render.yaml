@@ -1,0 +1,30 @@
+# Free preview template only. Creating/upgrading a resource is a separate action.
+services:
+  - type: web
+    name: followtrace-api-preview
+    runtime: python
+    rootDir: backend
+    branch: feature/phase5-production-platform
+    plan: free
+    autoDeployTrigger: 'off'
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1 --timeout-graceful-shutdown 25 --no-access-log
+    healthCheckPath: /health
+    maxShutdownDelaySeconds: 30
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_VERSION
+        value: '0.5.0'
+      - key: DEBUG
+        value: 'false'
+      - key: RATE_LIMITS_ENABLED
+        value: 'true'
+      - key: CORS_ORIGINS
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false

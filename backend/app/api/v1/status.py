@@ -2,9 +2,11 @@ from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
+from fastapi.responses import JSONResponse
 
 from app.core.config import Settings, get_settings
 from app.schemas.system import ApiStatusResponse, HealthResponse
+from app.services.readiness import dependencies_ready
 
 health_router = APIRouter(tags=["Health"])
 v1_status_router = APIRouter(tags=["Status"])
@@ -14,6 +16,16 @@ v1_status_router = APIRouter(tags=["Status"])
 async def get_health() -> HealthResponse:
     """Service liveness probe."""
     return HealthResponse(status="ok")
+
+
+@health_router.get("/ready", response_model=HealthResponse)
+async def get_readiness(settings: Annotated[Settings, Depends(get_settings)]):
+    ready = await dependencies_ready(settings)
+    return JSONResponse(
+        {"status": "ready" if ready else "unavailable"},
+        status_code=200 if ready else 503,
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @v1_status_router.get("/status", response_model=ApiStatusResponse)
@@ -27,12 +39,14 @@ async def get_api_status(
         environment=settings.app_env,
         status="operational",
         timestamp=datetime.now(UTC).isoformat(),
-        phase="phase-3-export-processing",
+        phase="phase-5-development",
         capabilities={
             "auth": True,
             "export_upload": True,
-            "snapshot_diff": False,
+            "snapshot_diff": True,
             "analytics": True,
             "data_deletion": True,
+            "workspaces": True,
+            "reports": True,
         },
     )

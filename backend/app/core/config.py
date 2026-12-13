@@ -17,7 +17,7 @@ class Settings(BaseSettings):
 
     app_name: str = "FollowTrace API"
     app_env: str = "development"
-    app_version: str = "0.2.0"
+    app_version: str = "0.5.0"
     debug: bool = True
     host: str = "0.0.0.0"
     port: int = 8000

@@ -1,5 +1,6 @@
 import { createBrowserClient } from "@supabase/ssr";
 import { env } from "@/lib/env";
+import { authCookieOptions } from "./cookie-options";
 
 /**
  * Creates a Supabase client for Client Components.
@@ -12,5 +13,5 @@ export function createSupabaseBrowserClient() {
     );
   }
 
-  return createBrowserClient(env.supabaseUrl, env.supabasePublishableKey);
+  return createBrowserClient(env.supabaseUrl, env.supabasePublishableKey, { cookieOptions: authCookieOptions });
 }

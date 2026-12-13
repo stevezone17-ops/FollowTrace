@@ -20,14 +20,16 @@ def test_v1_status_endpoint_returns_phase_metadata() -> None:
     assert payload["service"] == settings.app_name
     assert payload["version"] == settings.app_version
     assert payload["status"] == "operational"
-    assert payload["phase"] == "phase-3-export-processing"
+    assert payload["phase"] == "phase-5-development"
     assert "timestamp" in payload
     assert payload["capabilities"] == {
         "auth": True,
         "export_upload": True,
-        "snapshot_diff": False,
+        "snapshot_diff": True,
         "analytics": True,
         "data_deletion": True,
+        "workspaces": True,
+        "reports": True,
     }
 
 
