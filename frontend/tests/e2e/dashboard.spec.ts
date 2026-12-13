@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import build from "../browser-fixture/build.cjs";
 import { productionStyles } from "../browser-fixture/production-styles";
+import AxeBuilder from "@axe-core/playwright";
 
 test("styled dashboard navigation, relationships and privacy work across viewports and themes", async ({ page }, testInfo) => {
   test.setTimeout(120_000);
@@ -14,7 +15,7 @@ test("styled dashboard navigation, relationships and privacy work across viewpor
     const snapshot = { id: "snapshot-1", dataset_id: workspace.id, export_date: "2026-01-01", uploaded_at: "2026-01-02T00:00:00Z", follower_count: 200, following_count: 100, mutual_count: 80, warnings: ["Synthetic demonstration dataset"], instagram_datasets: { handle: workspace.handle } };
     const runtimeErrors: string[] = [];
     page.on("pageerror", error => runtimeErrors.push(error.message));
-    await page.route("http://localhost:8000/component", route => route.fulfill({ contentType: "text/html", body: '<meta name="viewport" content="width=device-width"><div id="root"></div>' }));
+    await page.route("http://localhost:8000/component", route => route.fulfill({ contentType: "text/html", body: '<!doctype html><html lang="en"><head><title>Synthetic FollowTrace dashboard</title><meta name="viewport" content="width=device-width"></head><body><main id="root"></main></body></html>' }));
     await page.route("**/api/v1/workspaces**", route => {
       const url = new URL(route.request().url());
       if (url.pathname.endsWith("/overview")) return route.fulfill({ json: snapshot });
@@ -48,6 +49,8 @@ test("styled dashboard navigation, relationships and privacy work across viewpor
       await navigate("Overview");
       await expect(page.getByRole("heading", { name: "Studio account", exact: true })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      const overviewAudit = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+      expect(overviewAudit.violations.map(item => ({ id: item.id, impact: item.impact }))).toEqual([]);
       await navigate("Followers");
       await expect(page.getByRole("link", { name: "synthetic_00", exact: true })).toBeVisible();
       await page.getByRole("button", { name: "Next records", exact: true }).click();
@@ -55,10 +58,14 @@ test("styled dashboard navigation, relationships and privacy work across viewpor
       await page.getByLabel("Relationship username search").fill("29");
       await expect(page.getByRole("link", { name: "synthetic_29", exact: true })).toBeVisible();
       await expect(page.getByText("1 matching records")).toBeVisible();
+      const relationshipsAudit = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+      expect(relationshipsAudit.violations.map(item => ({ id: item.id, impact: item.impact }))).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await navigate("Privacy & Data");
       await page.getByRole("button", { name: "Delete this Instagram workspace" }).click();
       await expect(page.getByRole("alertdialog")).toBeVisible();
+      const dialogAudit = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+      expect(dialogAudit.violations.map(item => ({ id: item.id, impact: item.impact }))).toEqual([]);
       await page.keyboard.press("Escape");
       await expect(page.getByRole("alertdialog")).not.toBeVisible();
     }

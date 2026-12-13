@@ -1,4 +1,8 @@
 begin;
+-- Integration tests may already have consumed these disposable subjects' budgets.
+-- Reset only inside this rolled-back test transaction, never a live project.
+delete from public.api_rate_windows where owner_id in (
+ '00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002');
 insert into public.api_rate_windows(owner_id,bucket,window_number,attempts)
  values('00000000-0000-0000-0000-000000000001','reports',0,61);
 set local role authenticated;

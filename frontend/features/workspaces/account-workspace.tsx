@@ -74,7 +74,7 @@ export function AccountWorkspace({ initialView = "overview" }: { initialView?: W
     {error && <div role="alert" className="border border-border p-4 text-sm"><p>{error}</p>
       <p>Workspace management requires the latest database migrations. Existing snapshot history remains available below.</p></div>}
     {(view === "accounts" || !items.length) && <WorkspaceManager key={`manager:${selectedId}`} selected={selected} onSaved={saved} />}
-    {selected ? <div key={`view:${selected.id}:${selected.handle}:${view}`}>
+    {selected ? <div id="workspace-view" tabIndex={-1} key={`view:${selected.id}:${selected.handle}:${view}`}>
       {view === "overview" && <OverviewPanel workspace={selected} />}
       {view === "upload" && <ExportWorkspace workspace={selected} />}
       {(view === "followers" || view === "following") && <RelationshipPanel workspace={selected} initialCategory={view} />}

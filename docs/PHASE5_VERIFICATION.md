@@ -46,6 +46,18 @@ The privacy browser test passed cancellation, missing/wrong confirmation, failed
 - `ace746e`: report completion and filename/serialization guards; twelfth successful push. CI run 49139418136 passed all three jobs.
 - Deployment preparation: Vercel project configuration, free/manual Render preview blueprint, Python selection, strict production environment templates, Secure production/SameSite SSR cookie options, minimal cached readiness probes and Phase 5 status metadata. Readiness unit tests passed; backend total is 61. Deployment YAML/JSON parsed successfully and an actual Next.js production-build browser check passed. No hosting resource or public deployment was created; neither provider has authenticated tooling configured here.
 - Audits: npm reported zero known vulnerabilities; pip-audit reported zero across 39 installed backend packages after the pytest fix. Gitleaks reviewed 76 commits with five exact historical synthetic-fixture exceptions and no remaining matches. A fourth CI job now checks full secret history, with dependency audits added to the existing validation jobs. This is not certification or deployed security verification.
+- `03ac7ff`: hosting/readiness and security CI preparation; thirteenth successful push. CI run 49139955485 passed Frontend Validation, Backend Validation, Snapshot Database Validation and Secret History Validation.
+- Accessibility/integration QA: pinned dev-only @axe-core/playwright 4.14.1 (published November 24) installed with lifecycle scripts disabled; npm audit remained clean. Automated WCAG A/AA-tagged checks found zero violations in the tested overview, relationships and privacy dialog states at 320/768/1024/1440 pixels across both themes. Snapshot deletion now uses a native modal with Cancel focus; chart tooltips use theme colors and avoid unnecessary line animation. This is scoped automated evidence, not a full accessibility certification. CI now also runs both real database-backed browser workflows using the isolated synthetic issuer.
+- Local application restart via scripts/dev.ps1 succeeded. The existing built-in-browser session remained authenticated with API Verified after refresh, and the captured log sample contained no Date.now/Blocking Route or hydration errors. The expected Phase 5 migration notice remained visible. No live Instagram data writes were performed, and a fresh real-baseline comparison still requires its owner's session and deployed migrations.
+
+## Final local regression pass
+
+- Backend: 61 pytest tests passed; Ruff passed (one existing Starlette/httpx deprecation warning).
+- Frontend: seven unit tests, ESLint, TypeScript and production build passed.
+- Regular browser suite: 12 passed, four skipped. Skips were the credential-gated live lifecycle, two opt-in database workflows and the opt-in production server test.
+- Separate runs: both database workflows passed; the actual production server regression passed. The live credential-gated lifecycle was not executed.
+- All five SQL regression scripts passed. A repeatability failure after integration had populated rate counters was fixed by resetting only the two disposable subjects inside the rolled-back rate-limit test transaction. Final isolated analytics tables contained zero datasets, snapshots or relationships; synthetic bootstrap identities remain for future tests.
+- Docker data location on D: was confirmed present. The cancelled native PostgreSQL partial download/checksum were removed only from their known ignored .dev/tools paths. All three original stashes and the pre-existing untracked frontend artifacts remain preserved.
 
 ## Release gates still outstanding
 

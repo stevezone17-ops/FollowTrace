@@ -1,7 +1,7 @@
 "use client";
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { authenticatedApiRequest } from "@/lib/authenticated-api";
 const Chart = lazy(() => import("./saved-growth-chart"));
@@ -51,6 +51,12 @@ export function SnapshotHistory({ revision, workspaceId, mode = "all" }: {
     const [page, setPage] = useState(0);
     const [comparison, setComparison] = useState<Comparison>();
     const [pendingDelete, setPendingDelete] = useState("");
+    const deleteDialog = useRef<HTMLDialogElement>(null);
+    const cancelDelete = useRef<HTMLButtonElement>(null);
+    useEffect(() => {
+        if (pendingDelete) { deleteDialog.current?.showModal(); cancelDelete.current?.focus(); }
+        else deleteDialog.current?.close();
+    }, [pendingDelete]);
     const [points, setPoints] = useState<Snapshot[]>([]);
     const [detail, setDetail] = useState<{
         records: {
@@ -120,7 +126,7 @@ export function SnapshotHistory({ revision, workspaceId, mode = "all" }: {
         reciprocity: point.following_count ? 100 * point.mutual_count / point.following_count : 0,
         net_growth: index && point.export_date !== points[index - 1].export_date ? point.follower_count - points[index - 1].follower_count : null,
     }));
-    return <Card><CardHeader><CardTitle>{mode === "changes" ? "Relationship changes" : mode === "growth" ? "Growth analytics" : "Snapshot history"}</CardTitle></CardHeader>
+    return <Card><CardHeader><h2 className="text-base font-semibold tracking-tight text-foreground">{mode === "changes" ? "Relationship changes" : mode === "growth" ? "Growth analytics" : "Snapshot history"}</h2></CardHeader>
     <CardContent className="space-y-4">
       <p className="text-sm text-muted">Saved snapshots retain usernames and relationship dates in your account. Raw exports are discarded after processing. Lost followers describe absence between export dates.</p>
       {loading && <p role="status">Loading history…</p>}
@@ -140,10 +146,10 @@ export function SnapshotHistory({ revision, workspaceId, mode = "all" }: {
       {mode === "growth" && <label className="block space-y-2 text-sm">Load growth for this account<select aria-label="Growth snapshot" className="w-full rounded-md border border-border bg-surface p-2" defaultValue="" onChange={event => { const item = items.find(row => row.id === event.target.value); if (item) void view(item); }}><option value="">Choose a saved snapshot</option>{items.map(item => <option key={item.id} value={item.id}>{item.export_date}</option>)}</select></label>}
       <div className="flex gap-2"><Button disabled={!offset || loading} onClick={() => setOffset(offset - 50)}>Previous snapshots</Button>
         <Button disabled={items.length < 50 || loading} onClick={() => setOffset(offset + 50)}>Next snapshots</Button></div>
-      {pendingDelete && <div role="alertdialog" aria-label="Delete snapshot" className="rounded-lg border border-border p-4">
+      <dialog ref={deleteDialog} role="alertdialog" aria-label="Delete snapshot" onCancel={event => { if (loading) event.preventDefault(); else setPendingDelete(""); }} className="m-auto max-w-lg rounded-lg border border-border bg-surface p-5 text-foreground backdrop:bg-black/50">
         <p>Permanently delete this saved snapshot and its relationship records?</p>
         <Button disabled={loading} onClick={() => void remove()}>Confirm deletion</Button>
-        <Button variant="outline" onClick={() => setPendingDelete("")}>Cancel</Button></div>}
+        <Button ref={cancelDelete} variant="outline" disabled={loading} onClick={() => setPendingDelete("")}>Cancel</Button></dialog>
       {detail && (mode === "all" || mode === "history") && <details><summary>Snapshot relationship records (first 25)</summary>
         {detail.records.map(r => <p key={r.direction + r.username}>{r.username} · {r.direction}</p>)}</details>}
       {points.length > 0 && (mode === "all" || mode === "growth") && <section aria-label="Growth analytics" className="space-y-3">

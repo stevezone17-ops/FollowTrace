@@ -94,3 +94,11 @@ Account deletion requires a verified JWT with a password authentication method
 in its signed `amr` claim within the preceding five minutes. The backend derives
 the deletion target from the verified subject. Regression tests mock the admin
 operation. Live deletion requires explicit approval for a disposable account.
+
+## Phase 5 follow-up
+
+All four SSR clients share Secure production and SameSite=Lax cookie options. Cookies remain browser-readable for Supabase SSR and are not represented as HttpOnly. The existing request-time io() boundary, callback response-cookie binding, Windows system-CA startup and backend certificate checks are preserved.
+
+Cookie-authenticated sign-out checks the browser's Origin against the destination Host/scheme and rejects cross-site requests before modifying the session. An actual local production-build browser regression verified guest redirects, headers, rejected foreign/missing Origin and a same-origin 303 sign-out redirect. This anonymous test does not prove public production sign-in or cookie attributes.
+
+Workspace and all-analytics deletion repeat current-password sign-in, then require signed password AMR within five minutes in FastAPI and PostgreSQL. API budgets coordinate multiple workers through the database; direct provider traffic still needs provider quota review. The synthetic database browser workflow exercised real JWT verification, PostgREST and two-owner isolation without changing production auth. Phase 4 live confirmation/recovery evidence is in HISTORICAL_ANALYTICS.md; new deployed Phase 5 RLS, public auth/email flows and real-baseline rechecking remain pending.

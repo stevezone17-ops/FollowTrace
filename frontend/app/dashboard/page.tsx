@@ -34,6 +34,7 @@ async function DashboardContent() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
+      <a href="#workspace-view" className="sr-only focus:not-sr-only focus:p-3 focus:text-sm">Skip to analytics</a>
       <AuthenticatedNavbar userEmail={user.email ?? "Authenticated User"} />
 
       <main className="flex-1">

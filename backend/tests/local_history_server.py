@@ -7,6 +7,7 @@ os.environ["SUPABASE_URL"] = "http://127.0.0.1:18082"
 os.environ["SUPABASE_JWT_SECRET"] = "synthetic-phase4-local-test-secret-123456789"
 os.environ["SUPABASE_PUBLISHABLE_KEY"] = "synthetic-public-key"
 os.environ["APP_ENV"] = "test"
+os.environ["RATE_LIMITS_ENABLED"] = "true"
 
 from fastapi import Request, Response  # noqa: E402
 
